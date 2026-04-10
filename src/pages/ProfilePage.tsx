@@ -1,20 +1,48 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
-import { User, Mail, Phone, MapPin, CreditCard, Shield, LogOut, CheckCircle, RefreshCw, ExternalLink } from "lucide-react";
+import { User, Mail, Phone, MapPin, CreditCard, Shield, LogOut, CheckCircle, RefreshCw, ExternalLink, Building2, Trash2, Camera, Pencil } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
+import { supabase } from "@/integrations/supabase/client";
+import type { Tables } from "@/integrations/supabase/types";
 
 const ProfilePage = () => {
   const { user, profile, role, signOut } = useAuth();
   const { subscribed, subscriptionEnd, loading: subLoading, startCheckout, openPortal, checkSubscription } = useSubscription();
   const navigate = useNavigate();
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
+  const [bizLoading, setBizLoading] = useState(true);
+
+  // Profile editing state
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [avatarUploading, setAvatarUploading] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const isAdmin = role === "admin";
+
+  useEffect(() => {
+    if (!user) return;
+    const fetchBusinesses = async () => {
+      let query = supabase.from("businesses").select("*");
+      if (!isAdmin) {
+        query = query.eq("owner_id", user.id);
+      }
+      const { data } = await query.order("created_at", { ascending: false });
+      setBusinesses(data || []);
+      setBizLoading(false);
+    };
+    fetchBusinesses();
+  }, [user, isAdmin]);
+
+  useEffect(() => {
+    if (profile?.name) setEditName(profile.name);
+  }, [profile]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -41,6 +69,71 @@ const ProfilePage = () => {
     }
   };
 
+  const handleDeleteBusiness = async (id: string) => {
+    if (!confirm("Delete this business?")) return;
+    const { error } = await supabase.from("businesses").delete().eq("id", id);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      setBusinesses((prev) => prev.filter((b) => b.id !== id));
+      toast.success("Business deleted");
+    }
+  };
+
+  const handleSaveProfile = async () => {
+    if (!user) return;
+    setSavingProfile(true);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ name: editName.trim() || null })
+      .eq("user_id", user.id);
+    setSavingProfile(false);
+    if (error) {
+      toast.error(error.message);
+    } else {
+      toast.success("Profile updated");
+      setEditingProfile(false);
+      // Refresh profile data
+      window.location.reload();
+    }
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setAvatarUploading(true);
+
+    const fileExt = file.name.split(".").pop();
+    const filePath = `${user.id}/avatar.${fileExt}`;
+
+    // Upload to storage
+    const { error: uploadError } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { upsert: true });
+
+    if (uploadError) {
+      toast.error("Failed to upload avatar: " + uploadError.message);
+      setAvatarUploading(false);
+      return;
+    }
+
+    const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const avatarUrl = urlData.publicUrl + "?t=" + Date.now();
+
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({ avatar_url: avatarUrl })
+      .eq("user_id", user.id);
+
+    setAvatarUploading(false);
+    if (updateError) {
+      toast.error(updateError.message);
+    } else {
+      toast.success("Avatar updated");
+      window.location.reload();
+    }
+  };
+
   if (!user) return null;
 
   return (
@@ -50,19 +143,55 @@ const ProfilePage = () => {
         <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl mb-6">Profile</h1>
 
         <div className="max-w-2xl space-y-6">
+          {/* Avatar & Name */}
           <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-6 shadow-card">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-primary text-2xl font-bold text-primary-foreground">
-              {(profile?.name || user.email || "?").charAt(0).toUpperCase()}
+            <div className="relative">
+              {profile?.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt="Avatar"
+                  className="h-16 w-16 rounded-full object-cover border-2 border-primary"
+                />
+              ) : (
+                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-primary text-2xl font-bold text-primary-foreground">
+                  {(profile?.name || user.email || "?").charAt(0).toUpperCase()}
+                </div>
+              )}
+              <label className="absolute -bottom-1 -right-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground hover:opacity-80">
+                <Camera className="h-3 w-3" />
+                <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={avatarUploading} />
+              </label>
             </div>
-            <div>
+            <div className="flex-1">
               <div className="flex items-center gap-2">
-                <h2 className="font-heading text-xl font-bold text-foreground">{profile?.name || "User"}</h2>
-                {role && <RoleBadge role={role} size="lg" />}
+                {editingProfile ? (
+                  <div className="flex items-center gap-2">
+                    <input
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-none"
+                    />
+                    <button onClick={handleSaveProfile} disabled={savingProfile} className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                      {savingProfile ? "..." : "Save"}
+                    </button>
+                    <button onClick={() => setEditingProfile(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
+                  </div>
+                ) : (
+                  <>
+                    <h2 className="font-heading text-xl font-bold text-foreground">{profile?.name || "User"}</h2>
+                    <button onClick={() => setEditingProfile(true)} className="text-muted-foreground hover:text-foreground">
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </>
+                )}
+                {role && !editingProfile && <RoleBadge role={role} size="lg" />}
               </div>
               <p className="text-sm text-muted-foreground">{user.email}</p>
+              {avatarUploading && <p className="text-xs text-primary animate-pulse mt-1">Uploading avatar...</p>}
             </div>
           </div>
 
+          {/* Account Details */}
           <div className="rounded-xl border border-border bg-card p-6 shadow-card space-y-4">
             <h3 className="font-heading text-lg font-bold text-foreground">Account Details</h3>
             {[
@@ -78,7 +207,65 @@ const ProfilePage = () => {
             ))}
           </div>
 
-          {/* Subscription - Admin gets full access badge, others see subscription */}
+          {/* My Businesses */}
+          <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <Building2 className="h-5 w-5 text-primary" />
+                <h3 className="font-heading text-lg font-bold text-foreground">
+                  {isAdmin ? "All Businesses" : "My Businesses"}
+                </h3>
+              </div>
+              <Link
+                to="/register-business"
+                className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
+              >
+                + Register
+              </Link>
+            </div>
+
+            {bizLoading ? (
+              <div className="flex justify-center py-4">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+              </div>
+            ) : businesses.length === 0 ? (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                No businesses registered yet.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {businesses.map((biz) => (
+                  <div key={biz.id} className="flex items-center gap-3 rounded-lg border border-border bg-secondary p-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-sm font-semibold text-foreground truncate">{biz.name}</h4>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
+                          biz.subscription_active
+                            ? "bg-badge-customer/15 text-badge-customer"
+                            : "bg-secondary text-muted-foreground border border-border"
+                        }`}>
+                          {biz.subscription_active ? "Active" : "Inactive"}
+                        </span>
+                      </div>
+                      <p className="text-xs text-muted-foreground capitalize">{biz.type.replace("_", " ")}</p>
+                      {biz.visible_on_map && (
+                        <p className="text-[10px] text-badge-customer mt-0.5">★ Visible on map</p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => handleDeleteBusiness(biz.id)}
+                      className="shrink-0 rounded-lg border border-destructive/30 p-2 text-destructive hover:bg-destructive/10"
+                      title="Delete business"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Subscription */}
           <div className={`rounded-xl border bg-card p-6 shadow-card ${isAdmin ? "border-badge-admin/40" : subscribed ? "border-badge-customer/40" : "border-border"}`}>
             <div className="flex items-center gap-3 mb-4">
               <CreditCard className="h-5 w-5 text-primary" />
