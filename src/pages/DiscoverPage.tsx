@@ -91,11 +91,24 @@ const DiscoverPage = () => {
         iconAnchor: [7, 7],
       });
 
-      L.marker([biz.location_lat!, biz.location_lng!], { icon })
+      const marker = L.marker([biz.location_lat!, biz.location_lng!], { icon });
+
+      // Show business name as a permanent label on the map when subscription is active
+      if (biz.subscription_active) {
+        marker.bindTooltip(biz.name, {
+          permanent: true,
+          direction: "top",
+          offset: [0, -10],
+          className: "dark-tooltip",
+        });
+      }
+
+      marker
         .bindPopup(
           `<div style="font-family:Inter,sans-serif;color:#E2E8F0;">
             <strong>${biz.name}</strong><br/>
             <span style="text-transform:capitalize;font-size:12px;">${biz.type.replace("_", " ")}</span>
+            ${biz.phone ? `<br/><span style="font-size:11px;">${biz.phone}</span>` : ""}
             ${biz.subscription_active ? '<br/><span style="color:#22C55E;font-size:11px;">★ Premium</span>' : ""}
           </div>`,
           { className: "dark-popup" }
