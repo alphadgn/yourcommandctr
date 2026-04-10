@@ -1,11 +1,15 @@
-import { Bell, Menu, Search } from "lucide-react";
+import { Bell, Menu, Search, LogIn } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
+import { useAuth } from "@/hooks/useAuth";
+import { Link } from "react-router-dom";
 
 interface TopBarProps {
   onMenuClick: () => void;
 }
 
 export const TopBar = ({ onMenuClick }: TopBarProps) => {
+  const { user, profile, role } = useAuth();
+
   return (
     <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border bg-background px-4 md:px-6">
       <button onClick={onMenuClick} className="text-muted-foreground md:hidden">
@@ -22,14 +26,25 @@ export const TopBar = ({ onMenuClick }: TopBarProps) => {
       </div>
 
       <div className="flex items-center gap-3 ml-auto">
-        <button className="relative rounded-lg p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
-          <Bell className="h-5 w-5" />
-          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />
-        </button>
-        <RoleBadge role="customer" />
-        <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs font-bold text-primary-foreground">
-          JD
-        </div>
+        {user ? (
+          <>
+            <button className="relative rounded-lg p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+              <Bell className="h-5 w-5" />
+              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />
+            </button>
+            {role && <RoleBadge role={role} />}
+            <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs font-bold text-primary-foreground">
+              {(profile?.name || user.email || "?").charAt(0).toUpperCase()}
+            </div>
+          </>
+        ) : (
+          <Link
+            to="/auth"
+            className="flex items-center gap-2 rounded-lg bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
+          >
+            <LogIn className="h-4 w-4" /> Sign In
+          </Link>
+        )}
       </div>
     </header>
   );

@@ -1,22 +1,38 @@
 import { useState } from "react";
-import { Send, Hash, Mic, MoreVertical, Edit, Trash2, Reply } from "lucide-react";
+import { Send, Hash, Mic, Edit, Trash2, Reply, Check, X } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
-
-type Role = "customer" | "broker" | "dealer" | "admin";
-
-const mockMessages = [
-  { id: 1, user: "Jake M.", role: "customer" as Role, content: "Anyone know a good dealer in Dallas for a clean title F-150?", time: "2m ago", replies: 3 },
-  { id: 2, user: "AutoMax Dealers", role: "dealer" as Role, content: "We have 3 clean title F-150s in stock right now! DM us for details.", time: "1m ago", replies: 0 },
-  { id: 3, user: "BrokerTom", role: "broker" as Role, content: "I can get you a 2020 F-150 XLT for under $28K. Hit me up.", time: "45s ago", replies: 1 },
-  { id: 4, user: "Sarah K.", role: "customer" as Role, content: "What's the average auction price for a 2021 Camaro right now?", time: "30s ago", replies: 0 },
-  { id: 5, user: "DealerKing", role: "dealer" as Role, content: "Just dropped a batch of 10 vehicles for auction tomorrow. Check em out!", time: "15s ago", replies: 2 },
-];
+import { useMessages } from "@/hooks/useMessages";
+import { useAuth } from "@/hooks/useAuth";
+import { formatDistanceToNow } from "date-fns";
 
 const channels = ["general", "auctions", "deals", "help", "off-topic"];
 
 const MessagesPage = () => {
-  const [message, setMessage] = useState("");
+  const [messageInput, setMessageInput] = useState("");
   const [activeChannel, setActiveChannel] = useState("general");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editContent, setEditContent] = useState("");
+  const { user, role } = useAuth();
+  const { messages, loading, sendMessage, updateMessage, deleteMessage } = useMessages(activeChannel);
+
+  const handleSend = async () => {
+    if (!messageInput.trim()) return;
+    await sendMessage(messageInput.trim());
+    setMessageInput("");
+  };
+
+  const handleEdit = (id: string, content: string) => {
+    setEditingId(id);
+    setEditContent(content);
+  };
+
+  const handleSaveEdit = async () => {
+    if (editingId && editContent.trim()) {
+      await updateMessage(editingId, editContent.trim());
+    }
+    setEditingId(null);
+    setEditContent("");
+  };
 
   return (
     <div className="flex min-h-full flex-col md:flex-row">
@@ -56,44 +72,80 @@ const MessagesPage = () => {
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {mockMessages.map((msg) => (
-            <div key={msg.id} className="group flex gap-3">
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-foreground">
-                {msg.user.charAt(0)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-semibold text-foreground">{msg.user}</span>
-                  <RoleBadge role={msg.role} />
-                  <span className="text-[10px] text-muted-foreground">{msg.time}</span>
-                  <div className="ml-auto hidden items-center gap-1 group-hover:flex">
-                    <button className="rounded p-1 text-muted-foreground hover:bg-secondary"><Reply className="h-3.5 w-3.5" /></button>
-                    <button className="rounded p-1 text-muted-foreground hover:bg-secondary"><Edit className="h-3.5 w-3.5" /></button>
-                    <button className="rounded p-1 text-muted-foreground hover:bg-secondary"><Trash2 className="h-3.5 w-3.5" /></button>
-                  </div>
-                </div>
-                <p className="mt-1 text-sm text-foreground/90">{msg.content}</p>
-                {msg.replies > 0 && (
-                  <button className="mt-1 text-xs text-primary hover:underline">{msg.replies} {msg.replies === 1 ? "reply" : "replies"}</button>
-                )}
-              </div>
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             </div>
-          ))}
+          ) : messages.length === 0 ? (
+            <p className="text-center text-sm text-muted-foreground py-8">No messages yet. Start the conversation!</p>
+          ) : (
+            messages.map((msg) => (
+              <div key={msg.id} className="group flex gap-3">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-foreground">
+                  {(msg.profile_name || "?").charAt(0).toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-semibold text-foreground">{msg.profile_name || "Unknown"}</span>
+                    <span className="text-[10px] text-muted-foreground">
+                      {formatDistanceToNow(new Date(msg.created_at), { addSuffix: true })}
+                    </span>
+                    {user && (user.id === msg.user_id || role === "admin") && (
+                      <div className="ml-auto hidden items-center gap-1 group-hover:flex">
+                        {user.id === msg.user_id && (
+                          <button onClick={() => handleEdit(msg.id, msg.content)} className="rounded p-1 text-muted-foreground hover:bg-secondary">
+                            <Edit className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                        <button onClick={() => deleteMessage(msg.id)} className="rounded p-1 text-muted-foreground hover:bg-secondary">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  {editingId === msg.id ? (
+                    <div className="mt-1 flex gap-2">
+                      <input
+                        value={editContent}
+                        onChange={(e) => setEditContent(e.target.value)}
+                        className="flex-1 rounded-lg border border-border bg-secondary px-3 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                        autoFocus
+                      />
+                      <button onClick={handleSaveEdit} className="rounded p-1 text-badge-customer"><Check className="h-4 w-4" /></button>
+                      <button onClick={() => setEditingId(null)} className="rounded p-1 text-destructive"><X className="h-4 w-4" /></button>
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-sm text-foreground/90">{msg.content}</p>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
 
         {/* Input */}
         <div className="border-t border-border p-4">
-          <div className="flex items-center gap-2">
-            <input
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder={`Message #${activeChannel}`}
-              className="flex-1 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-            />
-            <button className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-primary text-primary-foreground hover:opacity-90">
-              <Send className="h-4 w-4" />
-            </button>
-          </div>
+          {user ? (
+            <div className="flex items-center gap-2">
+              <input
+                value={messageInput}
+                onChange={(e) => setMessageInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSend()}
+                placeholder={`Message #${activeChannel}`}
+                className="flex-1 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              />
+              <button
+                onClick={handleSend}
+                className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-primary text-primary-foreground hover:opacity-90"
+              >
+                <Send className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <p className="text-center text-sm text-muted-foreground">
+              <a href="/auth" className="text-primary hover:underline">Sign in</a> to send messages
+            </p>
+          )}
         </div>
       </div>
     </div>
