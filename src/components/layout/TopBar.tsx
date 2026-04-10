@@ -2,6 +2,7 @@ import { Bell, Menu, Search, LogIn } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
+import { NotificationDropdown } from "./NotificationDropdown";
 
 interface TopBarProps {
   onMenuClick: () => void;
@@ -28,10 +29,7 @@ export const TopBar = ({ onMenuClick }: TopBarProps) => {
       <div className="flex items-center gap-3 ml-auto">
         {user ? (
           <>
-            <button className="relative rounded-lg p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
-              <Bell className="h-5 w-5" />
-              <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />
-            </button>
+            <NotificationDropdown />
             {role && <RoleBadge role={role} />}
             <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs font-bold text-primary-foreground">
               {(profile?.name || user.email || "?").charAt(0).toUpperCase()}
