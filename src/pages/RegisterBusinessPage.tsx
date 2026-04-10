@@ -18,6 +18,8 @@ const businessTypes = [
 
 const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
+const GEOCODE_URL = "https://nominatim.openstreetmap.org/search";
+
 const RegisterBusinessPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -27,8 +29,10 @@ const RegisterBusinessPage = () => {
     type: "dealer",
     description: "",
     phone: "",
-    location_lat: "",
-    location_lng: "",
+    street_address: "",
+    city: "",
+    state: "",
+    zip_code: "",
     open_time: "09:00",
     close_time: "17:00",
     open_days: ["monday", "tuesday", "wednesday", "thursday", "friday"] as string[],
@@ -45,13 +49,36 @@ const RegisterBusinessPage = () => {
       return;
     }
     setLoading(true);
+
+    // Geocode the address to lat/lng
+    let lat: number | null = null;
+    let lng: number | null = null;
+    const addressParts = [form.street_address, form.city, form.state, form.zip_code].filter(Boolean);
+    if (addressParts.length >= 2) {
+      try {
+        const q = encodeURIComponent(addressParts.join(", "));
+        const res = await fetch(`${GEOCODE_URL}?q=${q}&format=json&limit=1`);
+        const data = await res.json();
+        if (data.length > 0) {
+          lat = parseFloat(data[0].lat);
+          lng = parseFloat(data[0].lon);
+        }
+      } catch {
+        console.warn("Geocoding failed, saving without coordinates");
+      }
+    }
+
     const { error } = await supabase.from("businesses").insert({
       name: form.name.trim(),
       type: form.type,
       description: form.description.trim() || null,
       phone: form.phone.trim() || null,
-      location_lat: form.location_lat ? parseFloat(form.location_lat) : null,
-      location_lng: form.location_lng ? parseFloat(form.location_lng) : null,
+      street_address: form.street_address.trim() || null,
+      city: form.city.trim() || null,
+      state: form.state.trim() || null,
+      zip_code: form.zip_code.trim() || null,
+      location_lat: lat,
+      location_lng: lng,
       owner_id: user.id,
     } as any);
     setLoading(false);
@@ -131,6 +158,46 @@ const RegisterBusinessPage = () => {
             />
           </div>
 
+          {/* Address Fields */}
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Street Address</label>
+            <input
+              value={form.street_address}
+              onChange={(e) => update("street_address", e.target.value)}
+              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              placeholder="123 Main St"
+            />
+          </div>
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">City</label>
+              <input
+                value={form.city}
+                onChange={(e) => update("city", e.target.value)}
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                placeholder="Atlanta"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">State</label>
+              <input
+                value={form.state}
+                onChange={(e) => update("state", e.target.value)}
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                placeholder="GA"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">Zip Code</label>
+              <input
+                value={form.zip_code}
+                onChange={(e) => update("zip_code", e.target.value)}
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                placeholder="30301"
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">Opens At</label>
@@ -169,31 +236,6 @@ const RegisterBusinessPage = () => {
                   {day.slice(0, 3)}
                 </button>
               ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1">Latitude</label>
-              <input
-                value={form.location_lat}
-                onChange={(e) => update("location_lat", e.target.value)}
-                type="number"
-                step="any"
-                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-                placeholder="33.7490"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-foreground mb-1">Longitude</label>
-              <input
-                value={form.location_lng}
-                onChange={(e) => update("location_lng", e.target.value)}
-                type="number"
-                step="any"
-                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-                placeholder="-84.3880"
-              />
             </div>
           </div>
 
