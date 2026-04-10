@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
-import { Search, Filter } from "lucide-react";
+import { Search, Filter, Plus } from "lucide-react";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import L from "leaflet";
@@ -115,8 +116,18 @@ const DiscoverPage = () => {
       <div className="flex-1 p-4 md:p-6">
         <BackButton />
         <div className="mb-6">
-          <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl">Discover Services</h1>
-          <p className="text-sm text-muted-foreground">Find automotive services near you</p>
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl">Discover Services</h1>
+              <p className="text-sm text-muted-foreground">Find automotive services near you</p>
+            </div>
+            <Link
+              to="/register-business"
+              className="flex items-center gap-1.5 rounded-lg bg-gradient-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+            >
+              <Plus className="h-3.5 w-3.5" /> Register
+            </Link>
+          </div>
         </div>
 
         <div className="flex gap-3 mb-6">
