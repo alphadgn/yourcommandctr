@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
-import { Map, Search, Filter } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { Search, Filter } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 
 const typeColors: Record<string, string> = {
   dealer: "text-badge-dealer",
@@ -12,10 +14,22 @@ const typeColors: Record<string, string> = {
   broker: "text-badge-broker",
 };
 
+const typeMarkerColors: Record<string, string> = {
+  dealer: "#38BDF8",
+  repair: "#22C55E",
+  tow: "#F59E0B",
+  parts_store: "#0EA5E9",
+  title_service: "#F97316",
+  broker: "#F97316",
+};
+
 const DiscoverPage = () => {
   const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const mapRef = useRef<HTMLDivElement>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
+  const markersRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
     const fetchBusinesses = async () => {
@@ -34,6 +48,67 @@ const DiscoverPage = () => {
       b.name.toLowerCase().includes(search.toLowerCase()) ||
       b.type.toLowerCase().includes(search.toLowerCase())
   );
+
+  // Initialize map
+  useEffect(() => {
+    if (!mapRef.current || mapInstanceRef.current) return;
+
+    const map = L.map(mapRef.current, {
+      center: [39.8283, -98.5795],
+      zoom: 4,
+      zoomControl: false,
+    });
+
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
+      maxZoom: 19,
+    }).addTo(map);
+
+    L.control.zoom({ position: "topright" }).addTo(map);
+    markersRef.current = L.layerGroup().addTo(map);
+    mapInstanceRef.current = map;
+
+    return () => {
+      map.remove();
+      mapInstanceRef.current = null;
+    };
+  }, []);
+
+  // Update markers when filtered businesses change
+  useEffect(() => {
+    if (!markersRef.current || !mapInstanceRef.current) return;
+    markersRef.current.clearLayers();
+
+    const withCoords = filtered.filter((b) => b.location_lat && b.location_lng);
+
+    withCoords.forEach((biz) => {
+      const color = typeMarkerColors[biz.type] || "#94A3B8";
+      const icon = L.divIcon({
+        className: "",
+        html: `<div style="width:14px;height:14px;border-radius:50%;background:${color};border:2px solid #0F172A;box-shadow:0 0 8px ${color}80;"></div>`,
+        iconSize: [14, 14],
+        iconAnchor: [7, 7],
+      });
+
+      L.marker([biz.location_lat!, biz.location_lng!], { icon })
+        .bindPopup(
+          `<div style="font-family:Inter,sans-serif;color:#E2E8F0;">
+            <strong>${biz.name}</strong><br/>
+            <span style="text-transform:capitalize;font-size:12px;">${biz.type.replace("_", " ")}</span>
+            ${biz.subscription_active ? '<br/><span style="color:#22C55E;font-size:11px;">★ Premium</span>' : ""}
+          </div>`,
+          { className: "dark-popup" }
+        )
+        .addTo(markersRef.current!);
+    });
+
+    if (withCoords.length > 0) {
+      const bounds = L.latLngBounds(
+        withCoords.map((b) => [b.location_lat!, b.location_lng!] as [number, number])
+      );
+      mapInstanceRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
+    }
+  }, [filtered]);
 
   return (
     <div className="min-h-full p-4 md:p-6">
@@ -57,26 +132,11 @@ const DiscoverPage = () => {
         </button>
       </div>
 
-      {/* Map Placeholder */}
-      <div className="relative mb-6 h-64 overflow-hidden rounded-xl border border-border bg-card md:h-80">
-        <div className="absolute inset-0 bg-gradient-hero flex items-center justify-center">
-          <div className="text-center">
-            <Map className="mx-auto h-12 w-12 text-muted-foreground/30" />
-            <p className="mt-2 text-sm text-muted-foreground">Interactive map view</p>
-            <p className="text-xs text-muted-foreground/60">{filtered.length} businesses visible</p>
-          </div>
-        </div>
-        {filtered.slice(0, 5).map((_, i) => (
-          <div
-            key={i}
-            className="absolute h-3 w-3 rounded-full bg-primary animate-pulse-glow"
-            style={{
-              top: `${25 + Math.random() * 50}%`,
-              left: `${15 + Math.random() * 70}%`,
-            }}
-          />
-        ))}
-      </div>
+      {/* Interactive Map */}
+      <div
+        ref={mapRef}
+        className="relative mb-6 h-64 overflow-hidden rounded-xl border border-border md:h-80 z-0"
+      />
 
       {/* Business List */}
       <div className="space-y-3">
@@ -95,7 +155,10 @@ const DiscoverPage = () => {
               className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/30"
             >
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
-                <Map className={`h-5 w-5 ${typeColors[biz.type] || "text-muted-foreground"}`} />
+                <div
+                  className="h-3 w-3 rounded-full"
+                  style={{ backgroundColor: typeMarkerColors[biz.type] || "#94A3B8" }}
+                />
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
@@ -115,6 +178,28 @@ const DiscoverPage = () => {
           ))
         )}
       </div>
+
+      <style>{`
+        .dark-popup .leaflet-popup-content-wrapper {
+          background: #1E293B;
+          border: 1px solid #334155;
+          border-radius: 12px;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        .dark-popup .leaflet-popup-tip {
+          background: #1E293B;
+          border: 1px solid #334155;
+        }
+        .dark-popup .leaflet-popup-content {
+          margin: 10px 14px;
+          color: #E2E8F0;
+        }
+        .leaflet-control-zoom a {
+          background: #1E293B !important;
+          color: #E2E8F0 !important;
+          border-color: #334155 !important;
+        }
+      `}</style>
     </div>
   );
 };
