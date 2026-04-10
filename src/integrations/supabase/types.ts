@@ -87,12 +87,15 @@ export type Database = {
       }
       businesses: {
         Row: {
+          close_time: string | null
           created_at: string
           description: string | null
           id: string
           location_lat: number | null
           location_lng: number | null
           name: string
+          open_days: string[] | null
+          open_time: string | null
           owner_id: string
           phone: string | null
           subscription_active: boolean
@@ -101,12 +104,15 @@ export type Database = {
           visible_on_map: boolean
         }
         Insert: {
+          close_time?: string | null
           created_at?: string
           description?: string | null
           id?: string
           location_lat?: number | null
           location_lng?: number | null
           name: string
+          open_days?: string[] | null
+          open_time?: string | null
           owner_id: string
           phone?: string | null
           subscription_active?: boolean
@@ -115,12 +121,15 @@ export type Database = {
           visible_on_map?: boolean
         }
         Update: {
+          close_time?: string | null
           created_at?: string
           description?: string | null
           id?: string
           location_lat?: number | null
           location_lng?: number | null
           name?: string
+          open_days?: string[] | null
+          open_time?: string | null
           owner_id?: string
           phone?: string | null
           subscription_active?: boolean
