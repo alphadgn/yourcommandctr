@@ -16,6 +16,8 @@ const businessTypes = [
   { value: "title_service", label: "Title Service" },
 ];
 
+const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+
 const RegisterBusinessPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -27,6 +29,9 @@ const RegisterBusinessPage = () => {
     phone: "",
     location_lat: "",
     location_lng: "",
+    open_time: "09:00",
+    close_time: "17:00",
+    open_days: ["monday", "tuesday", "wednesday", "thursday", "friday"] as string[],
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -48,7 +53,7 @@ const RegisterBusinessPage = () => {
       location_lat: form.location_lat ? parseFloat(form.location_lat) : null,
       location_lng: form.location_lng ? parseFloat(form.location_lng) : null,
       owner_id: user.id,
-    });
+    } as any);
     setLoading(false);
     if (error) {
       toast.error(error.message);
@@ -59,6 +64,15 @@ const RegisterBusinessPage = () => {
   };
 
   const update = (field: string, value: string) => setForm((f) => ({ ...f, [field]: value }));
+
+  const toggleDay = (day: string) => {
+    setForm((f) => ({
+      ...f,
+      open_days: f.open_days.includes(day)
+        ? f.open_days.filter((d) => d !== day)
+        : [...f.open_days, day],
+    }));
+  };
 
   return (
     <div className="min-h-full flex flex-col">
@@ -115,6 +129,47 @@ const RegisterBusinessPage = () => {
               className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
               placeholder="(555) 123-4567"
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">Opens At</label>
+              <input
+                value={form.open_time}
+                onChange={(e) => update("open_time", e.target.value)}
+                type="time"
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-foreground mb-1">Closes At</label>
+              <input
+                value={form.close_time}
+                onChange={(e) => update("close_time", e.target.value)}
+                type="time"
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-foreground mb-1">Open Days</label>
+            <div className="flex flex-wrap gap-2">
+              {daysOfWeek.map((day) => (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => toggleDay(day)}
+                  className={`rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors ${
+                    form.open_days.includes(day)
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary text-muted-foreground border border-border"
+                  }`}
+                >
+                  {day.slice(0, 3)}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
