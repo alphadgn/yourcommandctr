@@ -54,7 +54,7 @@ const HomePage = () => {
           <h2 className="text-xl font-heading font-bold text-foreground">Quick Actions</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              { to: "/discover", icon: FileText, title: "Title Services", desc: "Vehicle title processing & transfers", color: "text-badge-broker" },
+              { to: "/title-services", icon: FileText, title: "Title Services", desc: "Vehicle title processing & transfers", color: "text-badge-broker" },
               { to: "/discover", icon: Map, title: "Find Services", desc: "Dealers, brokers & more near you", color: "text-accent" },
               { to: "/auctions", icon: Gavel, title: "Join Auction", desc: "Bid on live vehicle auctions", color: "text-primary" },
               { to: "/messages", icon: MessageSquare, title: "Messages", desc: "Chat with the community", color: "text-badge-customer" },
