@@ -160,13 +160,21 @@ const ProfilePage = () => {
             <h3 className="font-heading text-lg font-bold text-foreground">Account Details</h3>
             {[
               { icon: Mail, label: "Email", value: user.email },
-              { icon: Phone, label: "Phone", value: profile?.phone || "Not set" },
-              { icon: MapPin, label: "Location", value: "Not set" },
+              { icon: Phone, label: "Phone", value: profile?.phone ? (
+                <a href={`tel:${profile.phone}`} className="text-primary hover:underline">{profile.phone}</a>
+              ) : "Not set" },
+              { icon: MapPin, label: "Location", value: (() => {
+                if (businesses.length > 0) {
+                  const firstAddr = formatAddress(businesses[0]);
+                  if (firstAddr) return firstAddr;
+                }
+                return "Not set";
+              })() },
             ].map((item, i) => (
               <div key={i} className="flex items-center gap-3">
                 <item.icon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground w-20">{item.label}</span>
-                <span className="text-sm text-foreground">{item.value}</span>
+                <span className="text-sm text-muted-foreground w-20 shrink-0">{item.label}</span>
+                <span className="text-sm text-foreground break-all">{item.value}</span>
               </div>
             ))}
           </div>
@@ -202,12 +210,6 @@ const ProfilePage = () => {
                         {address && (
                           <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                             <MapPin className="h-3 w-3 shrink-0" /> {address}
-                          </p>
-                        )}
-                        {biz.phone && (
-                          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                            <Phone className="h-3 w-3 shrink-0" />
-                            <a href={`tel:${biz.phone}`} className="hover:text-primary">{biz.phone}</a>
                           </p>
                         )}
                         {biz.visible_on_map && (

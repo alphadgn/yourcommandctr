@@ -29,7 +29,7 @@ const TitleServicesPage = () => {
     const body = encodeURIComponent(
       `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nService: ${selectedService}\n\nDetails:\n${formData.details}`
     );
-    window.open(`mailto:associatesnetworkingteam@gmail.com?subject=${subject}&body=${body}`, "_blank");
+    window.open(`mailto:Howcanweassist.com@gmail.com?subject=${subject}&body=${body}`, "_blank");
 
     toast.success("Opening your email client to send the request.");
     setSending(false);

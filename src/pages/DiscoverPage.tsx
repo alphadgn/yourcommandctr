@@ -184,12 +184,6 @@ const DiscoverPage = () => {
                         <MapPin className="h-3 w-3 shrink-0" /> {address}
                       </p>
                     )}
-                    {biz.phone && (
-                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                        <PhoneIcon className="h-3 w-3 shrink-0" />
-                        <a href={`tel:${biz.phone}`} className="hover:text-primary">{biz.phone}</a>
-                      </p>
-                    )}
                     {biz.subscription_active && (
                       <p className={`text-[10px] font-medium mt-0.5 ${open ? "text-badge-customer" : "text-destructive"}`}>
                         {open ? "● Open" : "● Closed"}
