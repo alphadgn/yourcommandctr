@@ -9,7 +9,7 @@ interface SubscriptionState {
 }
 
 export const useSubscription = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const [state, setState] = useState<SubscriptionState>({
     subscribed: false,
     subscriptionEnd: null,
@@ -19,6 +19,11 @@ export const useSubscription = () => {
   const checkSubscription = useCallback(async () => {
     if (!user) {
       setState({ subscribed: false, subscriptionEnd: null, loading: false });
+      return;
+    }
+    // Admin always has full access
+    if (role === "admin") {
+      setState({ subscribed: true, subscriptionEnd: null, loading: false });
       return;
     }
     try {
@@ -32,7 +37,7 @@ export const useSubscription = () => {
     } catch {
       setState((s) => ({ ...s, loading: false }));
     }
-  }, [user]);
+  }, [user, role]);
 
   useEffect(() => {
     checkSubscription();
