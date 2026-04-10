@@ -2,20 +2,10 @@ import { useEffect, useState, useRef } from "react";
 import { Search, Filter, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
-
-const typeColors: Record<string, string> = {
-  dealer: "text-badge-dealer",
-  repair: "text-badge-customer",
-  tow: "text-accent",
-  parts_store: "text-primary",
-  title_service: "text-badge-broker",
-  broker: "text-badge-broker",
-};
 
 const typeMarkerColors: Record<string, string> = {
   dealer: "#38BDF8",
@@ -26,8 +16,39 @@ const typeMarkerColors: Record<string, string> = {
   broker: "#F97316",
 };
 
+interface Business {
+  id: string;
+  name: string;
+  type: string;
+  description: string | null;
+  location_lat: number | null;
+  location_lng: number | null;
+  phone: string | null;
+  visible_on_map: boolean;
+  subscription_active: boolean;
+  created_at: string;
+  updated_at: string;
+  owner_id: string;
+  open_time?: string | null;
+  close_time?: string | null;
+  open_days?: string[] | null;
+}
+
+const isBusinessOpen = (biz: Business): boolean => {
+  const now = new Date();
+  const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const currentDay = days[now.getDay()];
+  const openDays = (biz as any).open_days || ["monday", "tuesday", "wednesday", "thursday", "friday"];
+  if (!openDays.includes(currentDay)) return false;
+
+  const openTime = (biz as any).open_time || "09:00:00";
+  const closeTime = (biz as any).close_time || "17:00:00";
+  const currentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}:00`;
+  return currentTime >= openTime && currentTime < closeTime;
+};
+
 const DiscoverPage = () => {
-  const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
+  const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const mapRef = useRef<HTMLDivElement>(null);
@@ -40,7 +61,7 @@ const DiscoverPage = () => {
         .from("businesses")
         .select("*")
         .order("created_at", { ascending: false });
-      setBusinesses(data || []);
+      setBusinesses((data as Business[]) || []);
       setLoading(false);
     };
     fetchBusinesses();
@@ -54,26 +75,19 @@ const DiscoverPage = () => {
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
-
     const map = L.map(mapRef.current, {
       center: [39.8283, -98.5795],
       zoom: 4,
       zoomControl: false,
     });
-
     L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
       maxZoom: 19,
     }).addTo(map);
-
     L.control.zoom({ position: "topright" }).addTo(map);
     markersRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
-
-    return () => {
-      map.remove();
-      mapInstanceRef.current = null;
-    };
+    return () => { map.remove(); mapInstanceRef.current = null; };
   }, []);
 
   useEffect(() => {
@@ -90,10 +104,8 @@ const DiscoverPage = () => {
         iconSize: [14, 14],
         iconAnchor: [7, 7],
       });
-
       const marker = L.marker([biz.location_lat!, biz.location_lng!], { icon });
 
-      // Show business name as a permanent label on the map when subscription is active
       if (biz.subscription_active) {
         marker.bindTooltip(biz.name, {
           permanent: true,
@@ -171,33 +183,40 @@ const DiscoverPage = () => {
               No businesses found. {businesses.length === 0 ? "Businesses with active subscriptions will appear here." : "Try a different search."}
             </p>
           ) : (
-            filtered.map((biz) => (
-              <div
-                key={biz.id}
-                className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/30"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
-                  <div
-                    className="h-3 w-3 rounded-full"
-                    style={{ backgroundColor: typeMarkerColors[biz.type] || "#94A3B8" }}
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-heading font-bold text-foreground truncate">{biz.name}</h3>
-                    {biz.subscription_active && <span className="h-2 w-2 rounded-full bg-badge-customer shrink-0" />}
+            filtered.map((biz) => {
+              const open = isBusinessOpen(biz);
+              return (
+                <div
+                  key={biz.id}
+                  className="flex items-center gap-4 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/30"
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
+                    <div
+                      className="h-3 w-3 rounded-full"
+                      style={{ backgroundColor: biz.subscription_active ? (open ? "#22C55E" : "#EF4444") : "#94A3B8" }}
+                    />
                   </div>
-                  <p className="text-xs text-muted-foreground capitalize">{biz.type.replace("_", " ")}</p>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-heading font-bold text-foreground truncate">{biz.name}</h3>
+                    </div>
+                    <p className="text-xs text-muted-foreground capitalize">{biz.type.replace("_", " ")}</p>
+                    {biz.subscription_active && (
+                      <p className={`text-[10px] font-medium mt-0.5 ${open ? "text-badge-customer" : "text-destructive"}`}>
+                        {open ? "● Open" : "● Closed"}
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
+                      biz.subscription_active ? "bg-badge-customer/15 text-badge-customer" : "bg-secondary text-muted-foreground"
+                    }`}>
+                      {biz.subscription_active ? "Premium" : "Free"}
+                    </span>
+                  </div>
                 </div>
-                <div className="text-right shrink-0">
-                  <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${
-                    biz.subscription_active ? "bg-badge-customer/15 text-badge-customer" : "bg-secondary text-muted-foreground"
-                  }`}>
-                    {biz.subscription_active ? "Premium" : "Free"}
-                  </span>
-                </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 
