@@ -1,17 +1,40 @@
 import { useAuth } from "@/hooks/useAuth";
-import { User, Mail, Phone, MapPin, CreditCard, Shield, LogOut } from "lucide-react";
+import { useSubscription } from "@/hooks/useSubscription";
+import { User, Mail, Phone, MapPin, CreditCard, Shield, LogOut, CheckCircle, RefreshCw, ExternalLink } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { useState } from "react";
 
 const ProfilePage = () => {
   const { user, profile, role, signOut } = useAuth();
+  const { subscribed, subscriptionEnd, loading: subLoading, startCheckout, openPortal, checkSubscription } = useSubscription();
   const navigate = useNavigate();
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
 
   const handleSignOut = async () => {
     await signOut();
     toast.success("Signed out");
     navigate("/auth");
+  };
+
+  const handleUpgrade = async () => {
+    setCheckoutLoading(true);
+    try {
+      await startCheckout();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to start checkout");
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  const handleManage = async () => {
+    try {
+      await openPortal();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to open subscription portal");
+    }
   };
 
   if (!user) return null;
@@ -49,21 +72,55 @@ const ProfilePage = () => {
           ))}
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+        <div className={`rounded-xl border bg-card p-6 shadow-card ${subscribed ? "border-badge-customer/40" : "border-border"}`}>
           <div className="flex items-center gap-3 mb-4">
             <CreditCard className="h-5 w-5 text-primary" />
             <h3 className="font-heading text-lg font-bold text-foreground">Subscription</h3>
+            <button
+              onClick={checkSubscription}
+              className="ml-auto text-muted-foreground hover:text-foreground"
+              title="Refresh subscription status"
+            >
+              <RefreshCw className={`h-4 w-4 ${subLoading ? "animate-spin" : ""}`} />
+            </button>
           </div>
           <div className="rounded-lg bg-secondary p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold text-foreground">Free Plan</p>
-                <p className="text-xs text-muted-foreground">Basic access to platform features</p>
+            {subLoading ? (
+              <div className="flex justify-center py-2">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
               </div>
-              <button className="rounded-lg bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                Upgrade
-              </button>
-            </div>
+            ) : subscribed ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-4 w-4 text-badge-customer" />
+                  <p className="text-sm font-semibold text-foreground">Premium Plan</p>
+                  <span className="rounded-full bg-badge-customer/15 px-2 py-0.5 text-[10px] font-bold text-badge-customer">ACTIVE</span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Your business is visible on the map. Renews {subscriptionEnd ? new Date(subscriptionEnd).toLocaleDateString() : "soon"}.
+                </p>
+                <button
+                  onClick={handleManage}
+                  className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-muted"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> Manage Subscription
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold text-foreground">Free Plan</p>
+                  <p className="text-xs text-muted-foreground">Upgrade to get map visibility & premium features</p>
+                </div>
+                <button
+                  onClick={handleUpgrade}
+                  disabled={checkoutLoading}
+                  className="rounded-lg bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                >
+                  {checkoutLoading ? "Loading..." : "$29.99/mo"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
