@@ -1,11 +1,38 @@
 import { useState } from "react";
-import { Mail, Lock, Car, ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Mail, Lock, Car, ArrowRight, User } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import type { Enums } from "@/integrations/supabase/types";
 
 const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [role, setRole] = useState<Enums<"app_role">>("customer");
+  const [submitting, setSubmitting] = useState(false);
+  const { signIn, signUp } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      if (isLogin) {
+        await signIn(email, password);
+        toast.success("Welcome back!");
+        navigate("/");
+      } else {
+        await signUp(email, password, role, name);
+        toast.success("Account created! Check your email to confirm.");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Something went wrong");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gradient-hero p-4">
@@ -22,9 +49,10 @@ const AuthPage = () => {
           </p>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+        <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-card p-6 shadow-card">
           <div className="mb-6 flex rounded-lg bg-secondary p-1">
             <button
+              type="button"
               onClick={() => setIsLogin(true)}
               className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
                 isLogin ? "bg-primary text-primary-foreground" : "text-muted-foreground"
@@ -33,6 +61,7 @@ const AuthPage = () => {
               Sign In
             </button>
             <button
+              type="button"
               onClick={() => setIsLogin(false)}
               className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
                 !isLogin ? "bg-primary text-primary-foreground" : "text-muted-foreground"
@@ -43,6 +72,21 @@ const AuthPage = () => {
           </div>
 
           <div className="space-y-4">
+            {!isLogin && (
+              <div>
+                <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Name</label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
             <div>
               <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Email</label>
               <div className="relative">
@@ -52,6 +96,7 @@ const AuthPage = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
+                  required
                   className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                 />
               </div>
@@ -65,6 +110,8 @@ const AuthPage = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
+                  required
+                  minLength={6}
                   className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
                 />
               </div>
@@ -73,7 +120,11 @@ const AuthPage = () => {
             {!isLogin && (
               <div>
                 <label className="mb-1.5 block text-xs font-medium text-muted-foreground">Role</label>
-                <select className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none">
+                <select
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as Enums<"app_role">)}
+                  className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                >
                   <option value="customer">Customer</option>
                   <option value="broker">Auto Broker</option>
                   <option value="dealer">Dealer / Car Lot</option>
@@ -81,11 +132,15 @@ const AuthPage = () => {
               </div>
             )}
 
-            <button className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-              {isLogin ? "Sign In" : "Create Account"} <ArrowRight className="h-4 w-4" />
+            <button
+              type="submit"
+              disabled={submitting}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+            >
+              {submitting ? "Loading..." : isLogin ? "Sign In" : "Create Account"} <ArrowRight className="h-4 w-4" />
             </button>
           </div>
-        </div>
+        </form>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">
           <Link to="/" className="text-primary hover:underline">← Back to home</Link>

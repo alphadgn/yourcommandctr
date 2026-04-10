@@ -12,16 +12,17 @@ const HomePage = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
+          className="text-center"
         >
           <h1 className="text-3xl font-heading font-bold leading-tight md:text-5xl">
             Your Automotive
             <br />
             <span className="text-gradient-primary">Command Center</span>
           </h1>
-          <p className="mt-3 max-w-lg text-sm text-muted-foreground md:text-base">
+          <p className="mt-3 mx-auto max-w-lg text-sm text-muted-foreground md:text-base">
             Discover services, bid on auctions, connect with dealers — all in one platform.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               to="/auctions"
               className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
