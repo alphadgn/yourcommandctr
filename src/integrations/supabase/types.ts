@@ -87,6 +87,7 @@ export type Database = {
       }
       businesses: {
         Row: {
+          city: string | null
           close_time: string | null
           created_at: string
           description: string | null
@@ -98,12 +99,16 @@ export type Database = {
           open_time: string | null
           owner_id: string
           phone: string | null
+          state: string | null
+          street_address: string | null
           subscription_active: boolean
           type: string
           updated_at: string
           visible_on_map: boolean
+          zip_code: string | null
         }
         Insert: {
+          city?: string | null
           close_time?: string | null
           created_at?: string
           description?: string | null
@@ -115,12 +120,16 @@ export type Database = {
           open_time?: string | null
           owner_id: string
           phone?: string | null
+          state?: string | null
+          street_address?: string | null
           subscription_active?: boolean
           type: string
           updated_at?: string
           visible_on_map?: boolean
+          zip_code?: string | null
         }
         Update: {
+          city?: string | null
           close_time?: string | null
           created_at?: string
           description?: string | null
@@ -132,10 +141,13 @@ export type Database = {
           open_time?: string | null
           owner_id?: string
           phone?: string | null
+          state?: string | null
+          street_address?: string | null
           subscription_active?: boolean
           type?: string
           updated_at?: string
           visible_on_map?: boolean
+          zip_code?: string | null
         }
         Relationships: []
       }

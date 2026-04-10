@@ -8,17 +8,34 @@ import { useState, useEffect } from "react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { supabase } from "@/integrations/supabase/client";
-import type { Tables } from "@/integrations/supabase/types";
+
+interface BusinessRow {
+  id: string;
+  name: string;
+  type: string;
+  description: string | null;
+  phone: string | null;
+  street_address: string | null;
+  city: string | null;
+  state: string | null;
+  zip_code: string | null;
+  location_lat: number | null;
+  location_lng: number | null;
+  subscription_active: boolean;
+  visible_on_map: boolean;
+  owner_id: string;
+  created_at: string;
+  updated_at: string;
+}
 
 const ProfilePage = () => {
   const { user, profile, role, signOut } = useAuth();
   const { subscribed, subscriptionEnd, loading: subLoading, startCheckout, openPortal, checkSubscription } = useSubscription();
   const navigate = useNavigate();
   const [checkoutLoading, setCheckoutLoading] = useState(false);
-  const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
+  const [businesses, setBusinesses] = useState<BusinessRow[]>([]);
   const [bizLoading, setBizLoading] = useState(true);
 
-  // Profile editing state
   const [editingProfile, setEditingProfile] = useState(false);
   const [editName, setEditName] = useState("");
   const [avatarUploading, setAvatarUploading] = useState(false);
@@ -34,7 +51,7 @@ const ProfilePage = () => {
         query = query.eq("owner_id", user.id);
       }
       const { data } = await query.order("created_at", { ascending: false });
-      setBusinesses(data || []);
+      setBusinesses((data as BusinessRow[]) || []);
       setBizLoading(false);
     };
     fetchBusinesses();
@@ -52,86 +69,45 @@ const ProfilePage = () => {
 
   const handleUpgrade = async () => {
     setCheckoutLoading(true);
-    try {
-      await startCheckout();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to start checkout");
-    } finally {
-      setCheckoutLoading(false);
-    }
+    try { await startCheckout(); } catch (err: any) { toast.error(err.message || "Failed to start checkout"); } finally { setCheckoutLoading(false); }
   };
 
   const handleManage = async () => {
-    try {
-      await openPortal();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to open subscription portal");
-    }
+    try { await openPortal(); } catch (err: any) { toast.error(err.message || "Failed to open subscription portal"); }
   };
 
   const handleDeleteBusiness = async (id: string) => {
     if (!confirm("Delete this business?")) return;
     const { error } = await supabase.from("businesses").delete().eq("id", id);
-    if (error) {
-      toast.error(error.message);
-    } else {
-      setBusinesses((prev) => prev.filter((b) => b.id !== id));
-      toast.success("Business deleted");
-    }
+    if (error) { toast.error(error.message); } else { setBusinesses((prev) => prev.filter((b) => b.id !== id)); toast.success("Business deleted"); }
   };
 
   const handleSaveProfile = async () => {
     if (!user) return;
     setSavingProfile(true);
-    const { error } = await supabase
-      .from("profiles")
-      .update({ name: editName.trim() || null })
-      .eq("user_id", user.id);
+    const { error } = await supabase.from("profiles").update({ name: editName.trim() || null }).eq("user_id", user.id);
     setSavingProfile(false);
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Profile updated");
-      setEditingProfile(false);
-      // Refresh profile data
-      window.location.reload();
-    }
+    if (error) { toast.error(error.message); } else { toast.success("Profile updated"); setEditingProfile(false); window.location.reload(); }
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
     setAvatarUploading(true);
-
     const fileExt = file.name.split(".").pop();
     const filePath = `${user.id}/avatar.${fileExt}`;
-
-    // Upload to storage
-    const { error: uploadError } = await supabase.storage
-      .from("avatars")
-      .upload(filePath, file, { upsert: true });
-
-    if (uploadError) {
-      toast.error("Failed to upload avatar: " + uploadError.message);
-      setAvatarUploading(false);
-      return;
-    }
-
+    const { error: uploadError } = await supabase.storage.from("avatars").upload(filePath, file, { upsert: true });
+    if (uploadError) { toast.error("Failed to upload avatar: " + uploadError.message); setAvatarUploading(false); return; }
     const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
     const avatarUrl = urlData.publicUrl + "?t=" + Date.now();
-
-    const { error: updateError } = await supabase
-      .from("profiles")
-      .update({ avatar_url: avatarUrl })
-      .eq("user_id", user.id);
-
+    const { error: updateError } = await supabase.from("profiles").update({ avatar_url: avatarUrl }).eq("user_id", user.id);
     setAvatarUploading(false);
-    if (updateError) {
-      toast.error(updateError.message);
-    } else {
-      toast.success("Avatar updated");
-      window.location.reload();
-    }
+    if (updateError) { toast.error(updateError.message); } else { toast.success("Avatar updated"); window.location.reload(); }
+  };
+
+  const formatAddress = (biz: BusinessRow) => {
+    const parts = [biz.street_address, biz.city, biz.state, biz.zip_code].filter(Boolean);
+    return parts.length > 0 ? parts.join(", ") : null;
   };
 
   if (!user) return null;
@@ -147,11 +123,7 @@ const ProfilePage = () => {
           <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-6 shadow-card">
             <div className="relative">
               {profile?.avatar_url ? (
-                <img
-                  src={profile.avatar_url}
-                  alt="Avatar"
-                  className="h-16 w-16 rounded-full object-cover border-2 border-primary"
-                />
+                <img src={profile.avatar_url} alt="Avatar" className="h-16 w-16 rounded-full object-cover border-2 border-primary" />
               ) : (
                 <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-primary text-2xl font-bold text-primary-foreground">
                   {(profile?.name || user.email || "?").charAt(0).toUpperCase()}
@@ -166,22 +138,14 @@ const ProfilePage = () => {
               <div className="flex items-center gap-2">
                 {editingProfile ? (
                   <div className="flex items-center gap-2">
-                    <input
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      className="rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-none"
-                    />
-                    <button onClick={handleSaveProfile} disabled={savingProfile} className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
-                      {savingProfile ? "..." : "Save"}
-                    </button>
+                    <input value={editName} onChange={(e) => setEditName(e.target.value)} className="rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-none" />
+                    <button onClick={handleSaveProfile} disabled={savingProfile} className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">{savingProfile ? "..." : "Save"}</button>
                     <button onClick={() => setEditingProfile(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
                   </div>
                 ) : (
                   <>
                     <h2 className="font-heading text-xl font-bold text-foreground">{profile?.name || "User"}</h2>
-                    <button onClick={() => setEditingProfile(true)} className="text-muted-foreground hover:text-foreground">
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
+                    <button onClick={() => setEditingProfile(true)} className="text-muted-foreground hover:text-foreground"><Pencil className="h-3.5 w-3.5" /></button>
                   </>
                 )}
                 {role && !editingProfile && <RoleBadge role={role} size="lg" />}
@@ -196,7 +160,7 @@ const ProfilePage = () => {
             <h3 className="font-heading text-lg font-bold text-foreground">Account Details</h3>
             {[
               { icon: Mail, label: "Email", value: user.email },
-              { icon: Phone, label: "Phone", value: profile?.business_name || "Not set" },
+              { icon: Phone, label: "Phone", value: profile?.phone || "Not set" },
               { icon: MapPin, label: "Location", value: "Not set" },
             ].map((item, i) => (
               <div key={i} className="flex items-center gap-3">
@@ -212,55 +176,50 @@ const ProfilePage = () => {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Building2 className="h-5 w-5 text-primary" />
-                <h3 className="font-heading text-lg font-bold text-foreground">
-                  {isAdmin ? "All Businesses" : "My Businesses"}
-                </h3>
+                <h3 className="font-heading text-lg font-bold text-foreground">{isAdmin ? "All Businesses" : "My Businesses"}</h3>
               </div>
-              <Link
-                to="/register-business"
-                className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
-              >
-                + Register
-              </Link>
+              <Link to="/register-business" className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">+ Register</Link>
             </div>
 
             {bizLoading ? (
-              <div className="flex justify-center py-4">
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              </div>
+              <div className="flex justify-center py-4"><div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
             ) : businesses.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                No businesses registered yet.
-              </p>
+              <p className="text-sm text-muted-foreground text-center py-4">No businesses registered yet.</p>
             ) : (
               <div className="space-y-3">
-                {businesses.map((biz) => (
-                  <div key={biz.id} className="flex items-center gap-3 rounded-lg border border-border bg-secondary p-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-semibold text-foreground truncate">{biz.name}</h4>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                          biz.subscription_active
-                            ? "bg-badge-customer/15 text-badge-customer"
-                            : "bg-secondary text-muted-foreground border border-border"
-                        }`}>
-                          {biz.subscription_active ? "Active" : "Inactive"}
-                        </span>
+                {businesses.map((biz) => {
+                  const address = formatAddress(biz);
+                  return (
+                    <div key={biz.id} className="flex items-start gap-3 rounded-lg border border-border bg-secondary p-3">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-semibold text-foreground truncate">{biz.name}</h4>
+                          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${biz.subscription_active ? "bg-badge-customer/15 text-badge-customer" : "bg-secondary text-muted-foreground border border-border"}`}>
+                            {biz.subscription_active ? "Active" : "Inactive"}
+                          </span>
+                        </div>
+                        <p className="text-xs text-muted-foreground capitalize">{biz.type.replace("_", " ")}</p>
+                        {address && (
+                          <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                            <MapPin className="h-3 w-3 shrink-0" /> {address}
+                          </p>
+                        )}
+                        {biz.phone && (
+                          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
+                            <Phone className="h-3 w-3 shrink-0" />
+                            <a href={`tel:${biz.phone}`} className="hover:text-primary">{biz.phone}</a>
+                          </p>
+                        )}
+                        {biz.visible_on_map && (
+                          <p className="text-[10px] text-badge-customer mt-0.5">★ Visible on map</p>
+                        )}
                       </div>
-                      <p className="text-xs text-muted-foreground capitalize">{biz.type.replace("_", " ")}</p>
-                      {biz.visible_on_map && (
-                        <p className="text-[10px] text-badge-customer mt-0.5">★ Visible on map</p>
-                      )}
+                      <button onClick={() => handleDeleteBusiness(biz.id)} className="shrink-0 rounded-lg border border-destructive/30 p-2 text-destructive hover:bg-destructive/10" title="Delete business">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
                     </div>
-                    <button
-                      onClick={() => handleDeleteBusiness(biz.id)}
-                      className="shrink-0 rounded-lg border border-destructive/30 p-2 text-destructive hover:bg-destructive/10"
-                      title="Delete business"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -271,11 +230,7 @@ const ProfilePage = () => {
               <CreditCard className="h-5 w-5 text-primary" />
               <h3 className="font-heading text-lg font-bold text-foreground">Subscription</h3>
               {!isAdmin && (
-                <button
-                  onClick={checkSubscription}
-                  className="ml-auto text-muted-foreground hover:text-foreground"
-                  title="Refresh subscription status"
-                >
+                <button onClick={checkSubscription} className="ml-auto text-muted-foreground hover:text-foreground" title="Refresh subscription status">
                   <RefreshCw className={`h-4 w-4 ${subLoading ? "animate-spin" : ""}`} />
                 </button>
               )}
@@ -288,9 +243,7 @@ const ProfilePage = () => {
                   <span className="rounded-full bg-badge-admin/15 px-2 py-0.5 text-[10px] font-bold text-badge-admin">ADMIN</span>
                 </div>
               ) : subLoading ? (
-                <div className="flex justify-center py-2">
-                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-                </div>
+                <div className="flex justify-center py-2"><div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
               ) : subscribed ? (
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
@@ -298,13 +251,8 @@ const ProfilePage = () => {
                     <p className="text-sm font-semibold text-foreground">Premium Plan</p>
                     <span className="rounded-full bg-badge-customer/15 px-2 py-0.5 text-[10px] font-bold text-badge-customer">ACTIVE</span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Your business is visible on the map. Renews {subscriptionEnd ? new Date(subscriptionEnd).toLocaleDateString() : "soon"}.
-                  </p>
-                  <button
-                    onClick={handleManage}
-                    className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-muted"
-                  >
+                  <p className="text-xs text-muted-foreground">Your business is visible on the map. Renews {subscriptionEnd ? new Date(subscriptionEnd).toLocaleDateString() : "soon"}.</p>
+                  <button onClick={handleManage} className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-muted">
                     <ExternalLink className="h-3.5 w-3.5" /> Manage Subscription
                   </button>
                 </div>
@@ -314,11 +262,7 @@ const ProfilePage = () => {
                     <p className="text-sm font-semibold text-foreground">Free Plan</p>
                     <p className="text-xs text-muted-foreground">Upgrade to get map visibility & premium features</p>
                   </div>
-                  <button
-                    onClick={handleUpgrade}
-                    disabled={checkoutLoading}
-                    className="rounded-lg bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
-                  >
+                  <button onClick={handleUpgrade} disabled={checkoutLoading} className="rounded-lg bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
                     {checkoutLoading ? "Loading..." : "$29.99/mo"}
                   </button>
                 </div>
@@ -330,10 +274,7 @@ const ProfilePage = () => {
             <button className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground">
               <Shield className="h-4 w-4" /> Security Settings
             </button>
-            <button
-              onClick={handleSignOut}
-              className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/10"
-            >
+            <button onClick={handleSignOut} className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/10">
               <LogOut className="h-4 w-4" /> Sign Out
             </button>
           </div>

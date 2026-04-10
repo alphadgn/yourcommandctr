@@ -1,4 +1,4 @@
-import { Bell, Menu, Search, LogIn } from "lucide-react";
+import { Menu, Search, LogIn } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
@@ -31,9 +31,19 @@ export const TopBar = ({ onMenuClick }: TopBarProps) => {
           <>
             <NotificationDropdown />
             {role && <RoleBadge role={role} />}
-            <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs font-bold text-primary-foreground">
-              {(profile?.name || user.email || "?").charAt(0).toUpperCase()}
-            </div>
+            <Link to="/profile">
+              {profile?.avatar_url ? (
+                <img
+                  src={profile.avatar_url}
+                  alt={profile?.name || "Avatar"}
+                  className="h-8 w-8 rounded-full object-cover border-2 border-primary"
+                />
+              ) : (
+                <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs font-bold text-primary-foreground">
+                  {(profile?.name || user.email || "?").charAt(0).toUpperCase()}
+                </div>
+              )}
+            </Link>
           </>
         ) : (
           <Link
