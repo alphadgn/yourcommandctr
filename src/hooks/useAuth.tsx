@@ -9,7 +9,7 @@ type AppRole = Enums<"app_role">;
 interface AuthContextType {
   session: Session | null;
   user: User | null;
-  profile: { name: string | null; business_name: string | null; avatar_url: string | null } | null;
+  profile: { name: string | null; business_name: string | null; avatar_url: string | null; phone: string | null } | null;
   role: AppRole | null;
   loading: boolean;
   signUp: (email: string, password: string, role: AppRole, name?: string) => Promise<void>;
@@ -28,7 +28,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const fetchUserData = async (userId: string) => {
     const [profileRes, roleRes] = await Promise.all([
-      supabase.from("profiles").select("name, business_name, avatar_url").eq("user_id", userId).single(),
+      supabase.from("profiles").select("name, business_name, avatar_url, phone").eq("user_id", userId).single(),
       supabase.from("user_roles").select("role").eq("user_id", userId).single(),
     ]);
     if (profileRes.data) setProfile(profileRes.data);
