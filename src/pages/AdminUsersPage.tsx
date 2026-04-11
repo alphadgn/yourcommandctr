@@ -15,7 +15,7 @@ interface ManagedUser {
   role: Enums<"app_role">;
 }
 
-const roles: Enums<"app_role">[] = ["customer", "broker", "dealer", "admin"];
+const roles: Enums<"app_role">[] = ["customer", "broker", "dealer", "title_company", "admin"];
 
 const AdminUsersPage = () => {
   const { role, loading: authLoading } = useAuth();

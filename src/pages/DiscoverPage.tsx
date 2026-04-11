@@ -1,20 +1,14 @@
 import { useEffect, useState, useRef } from "react";
-import { Search, Filter, Plus, MapPin, Phone as PhoneIcon } from "lucide-react";
+import { Search, Filter, Plus, MapPin, X, Info } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
-
-const typeMarkerColors: Record<string, string> = {
-  dealer: "#38BDF8",
-  repair: "#22C55E",
-  tow: "#F59E0B",
-  parts_store: "#0EA5E9",
-  title_service: "#F97316",
-  broker: "#F97316",
-};
+import { toast } from "sonner";
+import { AnimatePresence, motion } from "framer-motion";
 
 interface Business {
   id: string;
@@ -38,7 +32,16 @@ interface Business {
   open_days?: string[] | null;
 }
 
+const is24Hour = (biz: Business): boolean => {
+  const openDays = biz.open_days || [];
+  if (openDays.length !== 7) return false;
+  const openTime = biz.open_time || "09:00:00";
+  const closeTime = biz.close_time || "17:00:00";
+  return openTime === "00:00:00" && (closeTime === "23:59:00" || closeTime === "00:00:00" || closeTime === "23:59:59");
+};
+
 const isBusinessOpen = (biz: Business): boolean => {
+  if (is24Hour(biz)) return true;
   const now = new Date();
   const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
   const currentDay = days[now.getDay()];
@@ -50,15 +53,24 @@ const isBusinessOpen = (biz: Business): boolean => {
   return currentTime >= openTime && currentTime < closeTime;
 };
 
+const getStatusColor = (biz: Business): string => {
+  if (!biz.subscription_active) return "#94A3B8";
+  if (is24Hour(biz)) return "#EC4899"; // pink
+  return isBusinessOpen(biz) ? "#22C55E" : "#EF4444";
+};
+
 const formatAddress = (biz: Business) => {
   const parts = [biz.street_address, biz.city, biz.state, biz.zip_code].filter(Boolean);
   return parts.length > 0 ? parts.join(", ") : null;
 };
 
 const DiscoverPage = () => {
+  const { role } = useAuth();
+  const isAdmin = role === "admin";
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [showLegend, setShowLegend] = useState(true);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
@@ -75,6 +87,17 @@ const DiscoverPage = () => {
   const filtered = businesses.filter(
     (b) => b.name.toLowerCase().includes(search.toLowerCase()) || b.type.toLowerCase().includes(search.toLowerCase())
   );
+
+  // Admin toggle subscription
+  const toggleSubscription = async (bizId: string) => {
+    const biz = businesses.find((b) => b.id === bizId);
+    if (!biz) return;
+    const newVal = !biz.subscription_active;
+    const { error } = await supabase.from("businesses").update({ subscription_active: newVal }).eq("id", bizId);
+    if (error) { toast.error(error.message); return; }
+    setBusinesses((prev) => prev.map((b) => b.id === bizId ? { ...b, subscription_active: newVal, visible_on_map: newVal || b.type === "parts_store" } : b));
+    toast.success(newVal ? "Business now visible on map" : "Business hidden from map");
+  };
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
@@ -95,8 +118,7 @@ const DiscoverPage = () => {
     const withCoords = filtered.filter((b) => b.location_lat && b.location_lng);
 
     withCoords.forEach((biz) => {
-      const open = isBusinessOpen(biz);
-      const dotColor = biz.subscription_active ? (open ? "#22C55E" : "#EF4444") : "#94A3B8";
+      const dotColor = getStatusColor(biz);
       const icon = L.divIcon({
         className: "",
         html: `<div style="width:14px;height:14px;border-radius:50%;background:${dotColor};border:2px solid #0F172A;box-shadow:0 0 8px ${dotColor}80;"></div>`,
@@ -156,7 +178,46 @@ const DiscoverPage = () => {
           </button>
         </div>
 
-        <div ref={mapRef} className="relative mb-6 h-64 overflow-hidden rounded-xl border border-border md:h-80 z-0" />
+        {/* Map container */}
+        <div className="relative mb-6">
+          <div ref={mapRef} className="relative h-64 overflow-hidden rounded-xl border border-border md:h-80 z-0" />
+
+          {/* Dismissable legend / pinch-to-zoom hint */}
+          <AnimatePresence>
+            {showLegend && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="absolute top-3 left-3 z-[1000] rounded-xl border border-border bg-card/95 backdrop-blur-sm p-3 shadow-card max-w-[220px]"
+              >
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-1.5">
+                    <Info className="h-3.5 w-3.5 text-primary shrink-0" />
+                    <span className="text-[11px] font-semibold text-foreground">Pinch to zoom</span>
+                  </div>
+                  <button onClick={() => setShowLegend(false)} className="text-muted-foreground hover:text-foreground">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#22C55E" }} />
+                    <span className="text-[10px] text-muted-foreground">Open</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#EF4444" }} />
+                    <span className="text-[10px] text-muted-foreground">Closed</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#EC4899" }} />
+                    <span className="text-[10px] text-muted-foreground">Open 24 Hours</span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         <div className="space-y-3">
           {loading ? (
@@ -167,12 +228,14 @@ const DiscoverPage = () => {
             </p>
           ) : (
             filtered.map((biz) => {
+              const dotColor = getStatusColor(biz);
               const open = isBusinessOpen(biz);
+              const is24h = is24Hour(biz);
               const address = formatAddress(biz);
               return (
                 <div key={biz.id} className="flex items-start gap-4 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/30">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary mt-0.5">
-                    <div className="h-3 w-3 rounded-full" style={{ backgroundColor: biz.subscription_active ? (open ? "#22C55E" : "#EF4444") : "#94A3B8" }} />
+                    <div className="h-3 w-3 rounded-full" style={{ backgroundColor: dotColor }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
@@ -185,15 +248,27 @@ const DiscoverPage = () => {
                       </p>
                     )}
                     {biz.subscription_active && (
-                      <p className={`text-[10px] font-medium mt-0.5 ${open ? "text-badge-customer" : "text-destructive"}`}>
-                        {open ? "● Open" : "● Closed"}
+                      <p className={`text-[10px] font-medium mt-0.5 ${is24h ? "text-pink-400" : open ? "text-badge-customer" : "text-destructive"}`}>
+                        {is24h ? "● Open 24 Hours" : open ? "● Open" : "● Closed"}
                       </p>
                     )}
                   </div>
-                  <div className="text-right shrink-0">
+                  <div className="text-right shrink-0 flex flex-col items-end gap-1">
                     <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${biz.subscription_active ? "bg-badge-customer/15 text-badge-customer" : "bg-secondary text-muted-foreground"}`}>
                       {biz.subscription_active ? "Premium" : "Free"}
                     </span>
+                    {isAdmin && (
+                      <button
+                        onClick={() => toggleSubscription(biz.id)}
+                        className={`text-[10px] font-medium px-2 py-0.5 rounded-full transition-colors ${
+                          biz.subscription_active
+                            ? "bg-destructive/15 text-destructive hover:bg-destructive/25"
+                            : "bg-badge-customer/15 text-badge-customer hover:bg-badge-customer/25"
+                        }`}
+                      >
+                        {biz.subscription_active ? "Hide" : "Show"}
+                      </button>
+                    )}
                   </div>
                 </div>
               );

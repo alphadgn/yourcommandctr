@@ -1,8 +1,11 @@
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Car, Clock, Gavel, Users, Zap, Play } from "lucide-react";
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Car, Clock, Gavel, Users, Zap, Play, Plus, X, Camera, Image } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 
 const mockAuctions = [
   { id: 1, title: "2021 BMW M4 Competition", bids: 23, price: 42500, time: "2h 15m", condition: "Excellent", vin: "WBA3N7C5XFK123456", year: 2021, make: "BMW", model: "M4", status: "live" as const, streaming: false },
@@ -13,21 +16,66 @@ const mockAuctions = [
 ];
 
 const AuctionsPage = () => {
+  const { role, user } = useAuth();
+  const isAdmin = role === "admin";
   const [filter, setFilter] = useState<"all" | "live" | "upcoming" | "ended">("all");
   const [selectedAuction, setSelectedAuction] = useState(mockAuctions[0]);
+  const [showHostModal, setShowHostModal] = useState(false);
+  const [canHost, setCanHost] = useState(false);
+  const [hostForm, setHostForm] = useState({
+    title: "",
+    description: "",
+    streaming: false,
+    startNow: true,
+    startTime: "",
+    endTime: "",
+  });
+
+  useEffect(() => {
+    if (!user) return;
+    if (isAdmin) { setCanHost(true); return; }
+    const check = async () => {
+      const { data } = await supabase
+        .from("businesses")
+        .select("id")
+        .eq("owner_id", user.id)
+        .eq("subscription_active", true)
+        .limit(1);
+      setCanHost((data && data.length > 0) || false);
+    };
+    check();
+  }, [user, isAdmin]);
 
   const filtered = filter === "all" ? mockAuctions : mockAuctions.filter((a) => a.status === filter);
+
+  const handleHostAuction = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hostForm.title.trim()) { toast.error("Title is required"); return; }
+    toast.success("Auction created! (Demo)");
+    setShowHostModal(false);
+    setHostForm({ title: "", description: "", streaming: false, startNow: true, startTime: "", endTime: "" });
+  };
 
   return (
     <div className="min-h-full flex flex-col">
       <div className="flex-1 p-4 md:p-6">
         <BackButton />
-        <div className="mb-6">
-          <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl">
-            <Gavel className="inline h-7 w-7 text-primary mr-2" />
-            Vehicle Auctions
-          </h1>
-          <p className="text-sm text-muted-foreground">Bid on vehicles in real-time</p>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl">
+              <Gavel className="inline h-7 w-7 text-primary mr-2" />
+              Vehicle Auctions
+            </h1>
+            <p className="text-sm text-muted-foreground">Bid on vehicles in real-time</p>
+          </div>
+          {canHost && (
+            <button
+              onClick={() => setShowHostModal(true)}
+              className="flex items-center gap-1.5 rounded-lg bg-gradient-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+            >
+              <Plus className="h-3.5 w-3.5" /> Host Auction
+            </button>
+          )}
         </div>
 
         {/* Filters */}
@@ -66,9 +114,12 @@ const AuctionsPage = () => {
                     </button>
                   </>
                 ) : (
-                  <p className="px-6 text-center text-sm text-muted-foreground">
-                    The auction host for this auction is not streaming this auction
-                  </p>
+                  <div className="flex flex-col items-center gap-2 px-6">
+                    <Image className="h-12 w-12 text-muted-foreground/30" />
+                    <p className="text-center text-sm text-muted-foreground">
+                      The auction host is not streaming — vehicle photo will be displayed here
+                    </p>
+                  </div>
                 )}
               </div>
               <div className="p-5">
@@ -145,6 +196,95 @@ const AuctionsPage = () => {
           </div>
         </div>
       </div>
+
+      {/* Host Auction Modal */}
+      <AnimatePresence>
+        {showHostModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+            onClick={() => setShowHostModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-xl max-h-[90vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="font-heading text-lg font-bold text-foreground">Host an Auction</h3>
+                <button onClick={() => setShowHostModal(false)} className="text-muted-foreground hover:text-foreground">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleHostAuction} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1">Auction Title *</label>
+                  <input
+                    value={hostForm.title}
+                    onChange={(e) => setHostForm((f) => ({ ...f, title: e.target.value }))}
+                    placeholder="e.g. 2021 BMW M4 Competition"
+                    required
+                    className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1">Description</label>
+                  <textarea
+                    value={hostForm.description}
+                    onChange={(e) => setHostForm((f) => ({ ...f, description: e.target.value }))}
+                    placeholder="Describe the vehicle..."
+                    rows={3}
+                    className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none resize-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-3">Streaming Option</label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setHostForm((f) => ({ ...f, streaming: true }))}
+                      className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors ${
+                        hostForm.streaming ? "border-primary bg-primary/5" : "border-border bg-secondary hover:border-primary/30"
+                      }`}
+                    >
+                      <Camera className="h-6 w-6 text-primary" />
+                      <span className="text-xs font-medium text-foreground">Stream Live</span>
+                      <span className="text-[10px] text-muted-foreground text-center">Broadcast live video</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHostForm((f) => ({ ...f, streaming: false }))}
+                      className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors ${
+                        !hostForm.streaming ? "border-primary bg-primary/5" : "border-border bg-secondary hover:border-primary/30"
+                      }`}
+                    >
+                      <Image className="h-6 w-6 text-accent" />
+                      <span className="text-xs font-medium text-foreground">Photo Only</span>
+                      <span className="text-[10px] text-muted-foreground text-center">Upload vehicle photos</span>
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90"
+                >
+                  <Gavel className="h-4 w-4" />
+                  Create Auction
+                </button>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <Footer />
     </div>
   );

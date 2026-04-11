@@ -1,36 +1,49 @@
-import { FileText, Phone, ArrowRight, X, Send } from "lucide-react";
+import { FileText, Phone, X, Send, Mail, Building2 } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 
 const services = [
   { name: "Abandonment", price: "Starting at $500", desc: "Complete abandonment title processing for vehicles with unclear ownership history." },
   { name: "Title Bond", price: "Starting at $325", desc: "Surety bond titles for vehicles missing proper documentation." },
   { name: "Vehicle Registration", price: "$170", desc: "Full vehicle registration services including plates and tags." },
+  { name: "Lien Foreclosure", price: "Starting at $500", desc: "Lien foreclosure processing for vehicles with outstanding liens." },
+  { name: "Affidavit Corrections", price: "Starting at $200", desc: "Affidavit correction services for title errors and discrepancies." },
 ];
+
+interface TitleBusiness {
+  id: string;
+  name: string;
+  phone: string | null;
+  street_address: string | null;
+  city: string | null;
+  state: string | null;
+}
 
 const TitleServicesPage = () => {
   const [selectedService, setSelectedService] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", details: "" });
   const [sending, setSending] = useState(false);
+  const [titleProviders, setTitleProviders] = useState<TitleBusiness[]>([]);
   const contactEmail = "Howcanweassist.com@gmail.com";
   const contactPhoneDisplay = "(470) 845-5673";
-  const contactPhoneHref = "+14708455673";
+  const contactPhoneHref = "tel:+14708455673";
+  const contactMailHref = `mailto:${contactEmail}`;
 
-  const openEmailClient = (subject?: string, body?: string) => {
-    const params = new URLSearchParams();
-    if (subject) params.set("subject", subject);
-    if (body) params.set("body", body);
-    const query = params.toString();
-
-    window.location.href = `mailto:${contactEmail}${query ? `?${query}` : ""}`;
-  };
-
-  const openPhoneDialer = () => {
-    window.location.href = `tel:${contactPhoneHref}`;
-  };
+  useEffect(() => {
+    const fetchProviders = async () => {
+      const { data } = await supabase
+        .from("businesses")
+        .select("id, name, phone, street_address, city, state")
+        .in("type", ["title_service", "title_company"])
+        .order("name", { ascending: true });
+      setTitleProviders(data || []);
+    };
+    fetchProviders();
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,11 +53,11 @@ const TitleServicesPage = () => {
     }
     setSending(true);
 
-    const subject = `Title Service Request: ${selectedService}`;
-    const body =
+    const subject = encodeURIComponent(`Title Service Request: ${selectedService}`);
+    const body = encodeURIComponent(
       `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nService: ${selectedService}\n\nDetails:\n${formData.details}`
-    ;
-    openEmailClient(subject, body);
+    );
+    window.open(`mailto:${contactEmail}?subject=${subject}&body=${body}`, "_self");
 
     toast.success("Opening your email client to send the request.");
     setSending(false);
@@ -88,27 +101,56 @@ const TitleServicesPage = () => {
             </motion.div>
           ))}
 
+          {/* Other Title Service Providers */}
+          <div className="mt-6 rounded-xl border border-border bg-card p-6 shadow-card">
+            <h3 className="font-heading text-lg font-bold text-foreground mb-3 flex items-center gap-2">
+              <Building2 className="h-5 w-5 text-primary" />
+              Other Title Service Providers
+            </h3>
+            {titleProviders.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No other title service providers registered yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {titleProviders.map((provider) => (
+                  <div key={provider.id} className="flex items-center justify-between rounded-lg bg-secondary p-3">
+                    <div>
+                      <p className="text-sm font-semibold text-foreground">{provider.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[provider.street_address, provider.city, provider.state].filter(Boolean).join(", ") || "No address"}
+                      </p>
+                    </div>
+                    {provider.phone && (
+                      <a
+                        href={`tel:${provider.phone}`}
+                        className="flex items-center gap-1.5 rounded-lg bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/20"
+                      >
+                        <Phone className="h-3 w-3" /> Call
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Contact */}
           <div className="mt-6 rounded-xl border border-badge-broker/30 bg-card p-6 shadow-card">
             <h3 className="font-heading text-lg font-bold text-foreground mb-3">Contact</h3>
             <p className="text-sm text-foreground font-semibold">Jennifer C. Lusk</p>
-            <p className="text-xs text-muted-foreground mb-1">The Title Specialist</p>
-            <p className="text-xs text-muted-foreground mb-3">
-              <button
-                type="button"
-                onClick={() => openEmailClient()}
-                className="text-primary hover:underline"
-              >
-                {contactEmail}
-              </button>
-            </p>
-            <button
-              type="button"
-              onClick={openPhoneDialer}
+            <p className="text-xs text-muted-foreground mb-2">The Title Specialist</p>
+            <a
+              href={contactMailHref}
+              className="flex items-center gap-1.5 text-primary text-xs hover:underline mb-3"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              {contactEmail}
+            </a>
+            <a
+              href={contactPhoneHref}
               className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
               <Phone className="h-4 w-4" /> {contactPhoneDisplay}
-            </button>
+            </a>
           </div>
         </div>
       </div>
