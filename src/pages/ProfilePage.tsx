@@ -111,9 +111,13 @@ const ProfilePage = () => {
     return parts.length > 0 ? parts.join(", ") : null;
   };
 
-  const primaryBusiness = businesses.find((biz) => Boolean(formatAddress(biz)) || Boolean(biz.phone)) ?? businesses[0] ?? null;
-  const primaryBusinessAddress = primaryBusiness ? formatAddress(primaryBusiness) : null;
-  const primaryBusinessPhone = profile?.phone || primaryBusiness?.phone || null;
+  const displayPhone = profile?.phone || null;
+  const displayAddress = (() => {
+    // Show the user's own primary business address (earliest registered)
+    const ownBusinesses = [...businesses].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+    const primary = ownBusinesses.find((biz) => Boolean(formatAddress(biz)));
+    return primary ? formatAddress(primary) : null;
+  })();
 
   if (!user) return null;
 
@@ -166,20 +170,20 @@ const ProfilePage = () => {
             {[
               { icon: Mail, label: "Email", value: user.email },
               { icon: Phone, label: "Phone", value: (() => {
-                return primaryBusinessPhone ? (
+                return displayPhone ? (
                   <a
-                    href={formatPhoneHref(primaryBusinessPhone)}
-                    onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(primaryBusinessPhone))}
+                    href={formatPhoneHref(displayPhone)}
+                    onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(displayPhone))}
                     target="_top"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline"
                   >
-                    {primaryBusinessPhone}
+                    {displayPhone}
                   </a>
                 ) : "Not set";
               })() },
               { icon: MapPin, label: "Location", value: (() => {
-                return primaryBusinessAddress || "Not set";
+                return displayAddress || "Not set";
               })() },
             ].map((item, i) => (
               <div key={i} className="flex items-center gap-3">
