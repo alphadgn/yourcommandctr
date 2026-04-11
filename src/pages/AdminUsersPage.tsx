@@ -186,11 +186,63 @@ const AdminUsersPage = () => {
           >
             <Building2 className="h-3.5 w-3.5" /> Businesses ({businesses.length})
           </button>
+          <button
+            onClick={() => setTab("reviews")}
+            className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+              tab === "reviews" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Star className="h-3.5 w-3.5" /> Reviews ({reviews.length})
+          </button>
         </div>
 
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          </div>
+        ) : tab === "reviews" ? (
+          <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
+            <div className="divide-y divide-border">
+              {reviews.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-muted-foreground">No reviews yet</p>
+              ) : reviews.map((review: any) => (
+                <div key={review.id} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-sm font-medium text-foreground">{review.reviewer_name}</span>
+                      <span className="text-xs text-muted-foreground ml-2">on {review.business_name}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-muted-foreground">{new Date(review.created_at).toLocaleDateString()}</span>
+                      <button onClick={async () => {
+                        if (!confirm("Delete this review and its response?")) return;
+                        await supabase.from("reviews").delete().eq("id", review.id);
+                        toast.success("Review deleted"); fetchData();
+                      }} className="text-muted-foreground hover:text-destructive">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <StarRating rating={review.rating} />
+                  {review.comment && <p className="text-xs text-muted-foreground">{review.comment}</p>}
+                  {review.response && (
+                    <div className="ml-4 rounded-lg border border-primary/20 bg-primary/5 p-2 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-semibold text-primary">Business Response</span>
+                        <button onClick={async () => {
+                          if (!confirm("Delete this response?")) return;
+                          await supabase.from("review_responses").delete().eq("id", review.response.id);
+                          toast.success("Response deleted"); fetchData();
+                        }} className="text-muted-foreground hover:text-destructive">
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                      <p className="text-xs text-foreground">{review.response.response}</p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         ) : tab === "users" ? (
           <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
