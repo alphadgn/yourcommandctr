@@ -128,6 +128,7 @@ const AuthPage = () => {
                   <option value="customer">Customer</option>
                   <option value="broker">Auto Broker</option>
                   <option value="dealer">Dealer / Car Lot</option>
+                  <option value="title_company">Title Company</option>
                 </select>
               </div>
             )}
