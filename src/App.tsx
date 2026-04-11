@@ -16,6 +16,7 @@ import AdminPage from "./pages/AdminPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import AuthPage from "./pages/AuthPage";
 import TitleServicesPage from "./pages/TitleServicesPage";
+import OtherTitleServicesPage from "./pages/OtherTitleServicesPage";
 import RegisterBusinessPage from "./pages/RegisterBusinessPage";
 import NotFound from "./pages/NotFound";
 
@@ -40,6 +41,7 @@ const App = () => (
               <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
               <Route path="/admin/users" element={<ProtectedRoute><AdminUsersPage /></ProtectedRoute>} />
               <Route path="/title-services" element={<TitleServicesPage />} />
+              <Route path="/title-services/providers" element={<OtherTitleServicesPage />} />
               <Route path="/register-business" element={<ProtectedRoute><RegisterBusinessPage /></ProtectedRoute>} />
             </Route>
             <Route path="*" element={<NotFound />} />

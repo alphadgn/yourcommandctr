@@ -60,8 +60,8 @@ const AuctionsPage = () => {
     <div className="min-h-full flex flex-col">
       <div className="flex-1 p-4 md:p-6">
         <BackButton />
-        <div className="flex items-center justify-between mb-6">
-          <div>
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl">
               <Gavel className="inline h-7 w-7 text-primary mr-2" />
               Vehicle Auctions
@@ -70,8 +70,9 @@ const AuctionsPage = () => {
           </div>
           {canHost && (
             <button
+              aria-label="Host Auction"
               onClick={() => setShowHostModal(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-gradient-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-gradient-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"
             >
               <Plus className="h-3.5 w-3.5" /> Host Auction
             </button>
@@ -216,7 +217,7 @@ const AuctionsPage = () => {
             >
               <div className="flex items-center justify-between mb-4">
                 <h3 className="font-heading text-lg font-bold text-foreground">Host an Auction</h3>
-                <button onClick={() => setShowHostModal(false)} className="text-muted-foreground hover:text-foreground">
+                <button aria-label="Close Host Auction modal" onClick={() => setShowHostModal(false)} className="text-muted-foreground hover:text-foreground">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -249,6 +250,7 @@ const AuctionsPage = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
+                      aria-label="Stream Live"
                       onClick={() => setHostForm((f) => ({ ...f, streaming: true }))}
                       className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors ${
                         hostForm.streaming ? "border-primary bg-primary/5" : "border-border bg-secondary hover:border-primary/30"
@@ -260,6 +262,7 @@ const AuctionsPage = () => {
                     </button>
                     <button
                       type="button"
+                      aria-label="Photo Only"
                       onClick={() => setHostForm((f) => ({ ...f, streaming: false }))}
                       className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors ${
                         !hostForm.streaming ? "border-primary bg-primary/5" : "border-border bg-secondary hover:border-primary/30"
