@@ -113,9 +113,11 @@ const ProfilePage = () => {
 
   const displayPhone = profile?.phone || null;
   const displayAddress = (() => {
-    // Show the user's own primary business address (earliest registered)
-    const ownBusinesses = [...businesses].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-    const primary = ownBusinesses.find((biz) => Boolean(formatAddress(biz)));
+    // Always show only the user's OWN businesses for address, even for admin
+    const ownBiz = [...businesses]
+      .filter((b) => b.owner_id === user?.id)
+      .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+    const primary = ownBiz.find((biz) => Boolean(formatAddress(biz)));
     return primary ? formatAddress(primary) : null;
   })();
 
