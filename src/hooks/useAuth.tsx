@@ -80,6 +80,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await supabase.auth.signOut();
   };
 
+  useInactivityTimer(!!user);
+
   return (
     <AuthContext.Provider value={{ session, user, profile, role, loading, signUp, signIn, signOut }}>
       {children}
