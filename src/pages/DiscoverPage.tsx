@@ -121,6 +121,7 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress,
 };
 
 
+const serviceFilters = [
   { key: "insurance_provider", label: "Insurance", icon: Shield },
   { key: "title_service", label: "Title Services", icon: FileText },
   { key: "title_company", label: "Title Providers", icon: Building2 },
