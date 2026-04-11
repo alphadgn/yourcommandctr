@@ -26,7 +26,7 @@ export const useMessages = (channel: string) => {
       const { data: profiles } = await supabase
         .from("profiles_public" as any)
         .select("user_id, name")
-        .in("user_id", userIds);
+        .in("user_id", userIds) as { data: { user_id: string; name: string }[] | null };
 
       const nameMap = new Map(profiles?.map((p) => [p.user_id, p.name]) || []);
       setMessages(data.map((m) => ({ ...m, profile_name: nameMap.get(m.user_id) || "Unknown" })));
