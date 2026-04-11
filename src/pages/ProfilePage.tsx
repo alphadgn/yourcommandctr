@@ -110,6 +110,10 @@ const ProfilePage = () => {
     return parts.length > 0 ? parts.join(", ") : null;
   };
 
+  const primaryBusiness = businesses.find((biz) => Boolean(formatAddress(biz)) || Boolean(biz.phone)) ?? businesses[0] ?? null;
+  const primaryBusinessAddress = primaryBusiness ? formatAddress(primaryBusiness) : null;
+  const primaryBusinessPhone = profile?.phone || primaryBusiness?.phone || null;
+
   if (!user) return null;
 
   return (
@@ -161,17 +165,12 @@ const ProfilePage = () => {
             {[
               { icon: Mail, label: "Email", value: user.email },
               { icon: Phone, label: "Phone", value: (() => {
-                const phone = profile?.phone || (businesses.length > 0 ? businesses[0].phone : null);
-                return phone ? (
-                  <a href={`tel:${phone}`} className="text-primary hover:underline">{phone}</a>
+                return primaryBusinessPhone ? (
+                  <a href={`tel:${primaryBusinessPhone}`} className="text-primary hover:underline">{primaryBusinessPhone}</a>
                 ) : "Not set";
               })() },
               { icon: MapPin, label: "Location", value: (() => {
-                for (const biz of businesses) {
-                  const addr = formatAddress(biz);
-                  if (addr) return addr;
-                }
-                return "Not set";
+                return primaryBusinessAddress || "Not set";
               })() },
             ].map((item, i) => (
               <div key={i} className="flex items-center gap-3">
