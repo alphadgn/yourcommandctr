@@ -1,4 +1,4 @@
-import { FileText, Phone, X, Send, Mail, Building2 } from "lucide-react";
+import { ArrowRight, Building2, FileText, Mail, Phone, Send, X } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { motion, AnimatePresence } from "framer-motion";
@@ -22,10 +22,6 @@ const TitleServicesPage = () => {
   const [sending, setSending] = useState(false);
   const { titleProviders, loading } = useTitleProviders();
   const contactMailHref = `mailto:${titleServicesContact.email}`;
-
-  const openDeviceLink = (href: string) => {
-    window.location.assign(href);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,18 +53,9 @@ const TitleServicesPage = () => {
         </div>
 
         <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
-          <Link
-            to="/title-services"
-            className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground"
-          >
+          <span className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
             Services
-          </Link>
-          <Link
-            to="/title-services/providers"
-            className="shrink-0 rounded-full bg-secondary px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Other Title Services
-          </Link>
+          </span>
         </div>
 
         <div className="max-w-2xl space-y-4">
@@ -99,19 +86,24 @@ const TitleServicesPage = () => {
           ))}
 
           {/* Other Title Service Providers */}
-          <div className="mt-6 rounded-xl border border-border bg-card p-6 shadow-card">
-            <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h3 className="font-heading text-lg font-bold text-foreground flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-primary" />
-                Other Title Service Providers
-              </h3>
-              <Link
-                to="/title-services/providers"
-                className="inline-flex items-center justify-center rounded-lg bg-secondary px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-secondary/80"
-              >
-                Open list
-              </Link>
+          <Link
+            to="/title-services/providers"
+            className="mt-6 block rounded-xl border border-border bg-card p-6 shadow-card transition-colors hover:border-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="Open other title service providers"
+          >
+            <div className="mb-4 flex items-start justify-between gap-4">
+              <div>
+                <h3 className="font-heading text-lg font-bold text-foreground flex items-center gap-2">
+                  <Building2 className="h-5 w-5 text-primary" />
+                  Other Title Service Providers
+                </h3>
+                <p className="mt-1 text-xs text-muted-foreground">Tap anywhere on this card to open the full alphabetical company list.</p>
+              </div>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary transition-transform group-hover:translate-x-1">
+                <ArrowRight className="h-4 w-4" />
+              </div>
             </div>
+
             {loading ? (
               <p className="text-xs text-muted-foreground">Loading registered title service providers...</p>
             ) : titleProviders.length === 0 ? (
@@ -122,39 +114,35 @@ const TitleServicesPage = () => {
                   <div key={provider.id} className="flex items-center justify-between rounded-lg bg-secondary p-3">
                     <div>
                       <p className="text-sm font-semibold text-foreground">{provider.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {formatBusinessAddress(provider)}
-                      </p>
+                      <p className="text-xs text-muted-foreground">{formatBusinessAddress(provider)}</p>
                     </div>
                     <span className="text-xs text-muted-foreground">Listed</span>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </Link>
 
           {/* Contact */}
           <div className="mt-6 rounded-xl border border-badge-broker/30 bg-card p-6 shadow-card">
             <h3 className="font-heading text-lg font-bold text-foreground mb-3">Contact</h3>
             <p className="text-sm text-foreground font-semibold">Jennifer C. Lusk</p>
             <p className="text-xs text-muted-foreground mb-2">The Title Specialist</p>
-            <button
-              type="button"
-              onClick={() => openDeviceLink(contactMailHref)}
-              className="mb-3 flex items-center gap-1.5 text-left text-primary text-xs hover:underline"
+            <a
+              href={contactMailHref}
+              className="mb-3 inline-flex items-center gap-1.5 text-left text-primary text-xs hover:underline"
               aria-label={`Email ${titleServicesContact.email}`}
             >
               <Mail className="h-3.5 w-3.5" />
               {titleServicesContact.email}
-            </button>
-            <button
-              type="button"
-              onClick={() => openDeviceLink(titleServicesContact.phoneHref)}
+            </a>
+            <a
+              href={titleServicesContact.phoneHref}
               className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
               aria-label={`Call ${titleServicesContact.phoneDisplay}`}
             >
               <Phone className="h-4 w-4" /> {titleServicesContact.phoneDisplay}
-            </button>
+            </a>
           </div>
         </div>
       </div>
