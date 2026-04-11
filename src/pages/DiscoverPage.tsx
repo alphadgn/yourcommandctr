@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Search, Filter, Plus, MapPin, X, Info, Shield, FileText, Building2, Wrench, Truck } from "lucide-react";
+import { Search, Filter, Plus, MapPin, X, Info, Shield, FileText, Building2, Wrench, Truck, Star, ChevronDown, ChevronUp } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -10,6 +10,7 @@ import Footer from "@/components/layout/Footer";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
 import { formatPhoneHref, handleExternalProtocolClick, openExternalProtocol } from "@/lib/contactLinks";
+import BusinessReviews from "@/components/reviews/BusinessReviews";
 
 interface Business {
   id: string;
@@ -343,65 +344,7 @@ const DiscoverPage = () => {
               const address = formatAddress(biz);
               const isInsurance = biz.type === "insurance_provider";
               return (
-                <div key={biz.id} className="flex items-start gap-4 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/30">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary mt-0.5">
-                    {isInsurance ? (
-                      <Shield className="h-4 w-4 text-[#8B5CF6]" />
-                    ) : (
-                      <div className="h-3 w-3 rounded-full" style={{ backgroundColor: dotColor }} />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-heading font-bold text-foreground truncate">{biz.name}</h3>
-                    </div>
-                    <p className="text-xs text-muted-foreground capitalize">{biz.type.replace(/_/g, " ")}</p>
-                    {address && (
-                      <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                        <MapPin className="h-3 w-3 shrink-0" /> {address}
-                      </p>
-                    )}
-                    {biz.phone && (
-                      <a
-                        href={formatPhoneHref(biz.phone)}
-                        onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(biz.phone))}
-                        target="_top"
-                        rel="noopener noreferrer"
-                        className="text-xs text-primary mt-1 hover:underline"
-                      >
-                        📞 {biz.phone}
-                      </a>
-                    )}
-                    {biz.subscription_active && !isInsurance && (
-                      <p className={`text-[10px] font-medium mt-0.5 ${is24h ? "text-pink-400" : open ? "text-badge-customer" : "text-destructive"}`}>
-                        {is24h ? "● Open 24 Hours" : open ? "● Open" : "● Closed"}
-                      </p>
-                    )}
-                  </div>
-                  <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                    {isInsurance ? (
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6]">
-                        Insurance
-                      </span>
-                    ) : (
-                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${biz.subscription_active ? "bg-badge-customer/15 text-badge-customer" : "bg-secondary text-muted-foreground"}`}>
-                        {biz.subscription_active ? "Premium" : "Free"}
-                      </span>
-                    )}
-                    {isAdmin && (
-                      <button
-                        onClick={() => toggleSubscription(biz.id)}
-                        className={`text-[10px] font-medium px-2 py-0.5 rounded-full transition-colors ${
-                          biz.subscription_active
-                            ? "bg-destructive/15 text-destructive hover:bg-destructive/25"
-                            : "bg-badge-customer/15 text-badge-customer hover:bg-badge-customer/25"
-                        }`}
-                      >
-                        {biz.subscription_active ? "Hide" : "Show"}
-                      </button>
-                    )}
-                  </div>
-                </div>
+                <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} formatAddress={formatAddress} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} />
               );
             })
           )}
