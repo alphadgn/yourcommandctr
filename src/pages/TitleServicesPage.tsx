@@ -50,12 +50,6 @@ const TitleServicesPage = () => {
           <p className="text-sm text-muted-foreground">Provided by Associates Networking Team</p>
         </div>
 
-        <div className="mb-6 flex gap-2 overflow-x-auto pb-1">
-          <span className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
-            Services
-          </span>
-        </div>
-
         <div className="max-w-2xl space-y-4">
           {services.map((svc, i) => (
             <motion.div
@@ -127,22 +121,22 @@ const TitleServicesPage = () => {
             <p className="text-sm text-foreground font-semibold">Jennifer C. Lusk</p>
             <p className="text-xs text-muted-foreground">The Title Specialist</p>
 
-            <button
-              type="button"
-              onClick={() => { window.open(`mailto:${titleServicesContact.email}`, "_self"); }}
-              className="flex w-full items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-3 text-left text-sm text-primary hover:bg-secondary/80 active:opacity-70"
+            <a
+              href={`mailto:${titleServicesContact.email}`}
+              className="flex w-full items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-3 text-left text-sm text-primary transition-colors hover:bg-secondary/80 active:opacity-70"
+              aria-label={`Email ${titleServicesContact.email}`}
             >
               <Mail className="h-4 w-4 shrink-0" />
               {titleServicesContact.email}
-            </button>
+            </a>
 
-            <button
-              type="button"
-              onClick={() => { window.open(titleServicesContact.phoneHref, "_self"); }}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 active:opacity-70"
+            <a
+              href={titleServicesContact.phoneHref}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:opacity-70"
+              aria-label={`Call ${titleServicesContact.phoneDisplay}`}
             >
               <Phone className="h-4 w-4" /> {titleServicesContact.phoneDisplay}
-            </button>
+            </a>
           </div>
         </div>
       </div>
