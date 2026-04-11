@@ -3,6 +3,7 @@ import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import type { Enums } from "@/integrations/supabase/types";
+import { useInactivityTimer } from "@/hooks/useInactivityTimer";
 
 type AppRole = Enums<"app_role">;
 
@@ -78,6 +79,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const signOut = async () => {
     await supabase.auth.signOut();
   };
+
+  useInactivityTimer(!!user);
 
   return (
     <AuthContext.Provider value={{ session, user, profile, role, loading, signUp, signIn, signOut }}>

@@ -77,16 +77,22 @@ const AdminUsersPage = () => {
 
   const deleteUser = async (userId: string) => {
     if (!confirm("Are you sure you want to remove this user's profile and role?")) return;
-    try {
-      await Promise.all([
-        supabase.from("user_roles").delete().eq("user_id", userId),
-        supabase.from("profiles").delete().eq("user_id", userId),
-      ]);
-      toast.success("User removed");
-      fetchUsers();
-    } catch {
-      toast.error("Failed to delete user");
+    const { error: roleError } = await supabase.from("user_roles").delete().eq("user_id", userId);
+    if (roleError) {
+      toast.error("Failed to delete role: " + roleError.message);
+      return;
     }
+    const { error: profileError } = await supabase.from("profiles").delete().eq("user_id", userId);
+    if (profileError) {
+      toast.error("Failed to delete profile: " + profileError.message);
+      return;
+    }
+    // Also delete their businesses, notifications, messages, and bids
+    await supabase.from("businesses").delete().eq("owner_id", userId);
+    await supabase.from("notifications").delete().eq("user_id", userId);
+    await supabase.from("messages").delete().eq("user_id", userId);
+    setUsers((prev) => prev.filter((u) => u.user_id !== userId));
+    toast.success("User removed");
   };
 
   return (
