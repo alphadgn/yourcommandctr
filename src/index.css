@@ -119,17 +119,16 @@
     backdrop-filter: blur(12px);
     border: 1px solid hsl(220 14% 18% / 0.5);
   }
-  }
+}
 
-  /* Safe-area insets for notched / rounded-corner mobile devices */
-  html {
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
+/* Safe-area insets for notched / rounded-corner mobile devices */
+html {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
 
-  /* Ensure tap targets are at least 44px for accessibility */
-  @media (pointer: coarse) {
-    button, a, input, select, textarea {
-      min-height: 44px;
-    }
+/* Ensure tap targets are at least 44px for accessibility */
+@media (pointer: coarse) {
+  button, a, input, select, textarea {
+    min-height: 44px;
   }
 }
