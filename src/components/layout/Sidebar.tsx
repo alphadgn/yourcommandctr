@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { Home, Gavel, MessageSquare, User, Shield, Map, Bell, X, Car } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
   { to: "/", icon: Home, label: "Home" },
@@ -19,6 +20,8 @@ interface SidebarProps {
 
 export const Sidebar = ({ open, onClose }: SidebarProps) => {
   const location = useLocation();
+  const { role } = useAuth();
+  const isAdmin = role === "admin";
 
   return (
     <>
