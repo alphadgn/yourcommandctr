@@ -3,6 +3,7 @@ import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import type { Enums } from "@/integrations/supabase/types";
+import { useInactivityTimer } from "@/hooks/useInactivityTimer";
 
 type AppRole = Enums<"app_role">;
 
