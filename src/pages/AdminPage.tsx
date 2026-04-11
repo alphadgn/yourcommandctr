@@ -177,6 +177,65 @@ const AdminPage = () => {
               </div>
             )}
 
+            {tab === "businesses" && (
+              <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border bg-secondary">
+                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">Business</th>
+                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">Type</th>
+                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">Map</th>
+                        <th className="px-4 py-3 text-left font-medium text-muted-foreground">Subscription</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {businesses.map((biz) => (
+                        <tr key={biz.id} className="border-b border-border last:border-0">
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-foreground">{biz.name}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {[biz.street_address, biz.city, biz.state].filter(Boolean).join(", ") || "No address"}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 capitalize text-muted-foreground">{biz.type.replace("_", " ")}</td>
+                          <td className="px-4 py-3">
+                            <span className={`text-xs font-medium ${biz.visible_on_map ? "text-badge-customer" : "text-muted-foreground"}`}>
+                              {biz.visible_on_map ? "Visible" : "Hidden"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              onClick={async () => {
+                                const newVal = !biz.subscription_active;
+                                const { error } = await supabase.from("businesses").update({ subscription_active: newVal }).eq("id", biz.id);
+                                if (error) { toast.error(error.message); return; }
+                                setBusinesses((prev) => prev.map((b) => b.id === biz.id ? { ...b, subscription_active: newVal, visible_on_map: newVal || b.type === "parts_store" } : b));
+                                toast.success(newVal ? "Subscription activated (trial)" : "Subscription deactivated");
+                              }}
+                              className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                                biz.subscription_active
+                                  ? "bg-badge-customer/15 text-badge-customer hover:bg-badge-customer/25"
+                                  : "bg-secondary text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {biz.subscription_active ? <ToggleRight className="h-3.5 w-3.5" /> : <ToggleLeft className="h-3.5 w-3.5" />}
+                              {biz.subscription_active ? "Active" : "Inactive"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {businesses.length === 0 && (
+                        <tr>
+                          <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">No businesses registered</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
             {tab === "security" && (
               <div className="space-y-4">
                 <div className="rounded-xl border border-border bg-card p-4 shadow-card">
