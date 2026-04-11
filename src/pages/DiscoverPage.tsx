@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Search, Filter, Plus, MapPin, X, Info, Shield } from "lucide-react";
+import { Search, Filter, Plus, MapPin, X, Info, Shield, FileText, Building2, Wrench, Truck } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,6 +9,7 @@ import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
+import { formatPhoneHref, handleExternalProtocolClick, openExternalProtocol } from "@/lib/contactLinks";
 
 interface Business {
   id: string;
@@ -32,7 +33,18 @@ interface Business {
   open_days?: string[] | null;
 }
 
-type MapTab = "all" | "insurance";
+const serviceFilters = [
+  { key: "insurance_provider", label: "Insurance", icon: Shield },
+  { key: "title_service", label: "Title Services", icon: FileText },
+  { key: "title_company", label: "Title Providers", icon: Building2 },
+  { key: "repair", label: "Repair Shops", icon: Wrench },
+  { key: "tow", label: "Towing", icon: Truck },
+] as const;
+
+type ServiceFilter = (typeof serviceFilters)[number]["key"];
+
+const defaultActiveFilters: ServiceFilter[] = serviceFilters.map((filter) => filter.key);
+const requestedServiceTypes = new Set<ServiceFilter>(defaultActiveFilters);
 
 const is24Hour = (biz: Business): boolean => {
   const openDays = biz.open_days || [];
@@ -74,7 +86,7 @@ const DiscoverPage = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showLegend, setShowLegend] = useState(true);
-  const [activeTab, setActiveTab] = useState<MapTab>("all");
+  const [activeFilters, setActiveFilters] = useState<ServiceFilter[]>(defaultActiveFilters);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
@@ -90,9 +102,18 @@ const DiscoverPage = () => {
 
   const filtered = businesses.filter((b) => {
     const matchesSearch = b.name.toLowerCase().includes(search.toLowerCase()) || b.type.toLowerCase().includes(search.toLowerCase());
-    if (activeTab === "insurance") return matchesSearch && b.type === "insurance_provider";
-    return matchesSearch;
+    if (!matchesSearch) return false;
+    if (!requestedServiceTypes.has(b.type as ServiceFilter)) return true;
+    return activeFilters.includes(b.type as ServiceFilter);
   });
+
+  const toggleFilter = (filter: ServiceFilter) => {
+    setActiveFilters((current) =>
+      current.includes(filter)
+        ? current.filter((value) => value !== filter)
+        : [...current, filter],
+    );
+  };
 
   const toggleSubscription = async (bizId: string) => {
     const biz = businesses.find((b) => b.id === bizId);
@@ -132,25 +153,64 @@ const DiscoverPage = () => {
       });
       const marker = L.marker([biz.location_lat!, biz.location_lng!], { icon });
 
-      if (biz.subscription_active || biz.type === "insurance_provider") {
+      if (biz.subscription_active || requestedServiceTypes.has(biz.type as ServiceFilter)) {
         marker.bindTooltip(biz.name, {
           permanent: true, direction: "top", offset: [0, -10], className: "dark-tooltip",
         });
       }
 
       const address = formatAddress(biz);
-      marker
-        .bindPopup(
-          `<div style="font-family:Inter,sans-serif;color:#E2E8F0;">
-            <strong>${biz.name}</strong><br/>
-            <span style="text-transform:capitalize;font-size:12px;">${biz.type.replace("_", " ")}</span>
-            ${address ? `<br/><span style="font-size:11px;">📍 ${address}</span>` : ""}
-            ${biz.phone ? `<br/><a href="tel:${biz.phone.replace(/[^\d+]/g, "")}" style="font-size:11px;color:#0EA5E9;">📞 ${biz.phone}</a>` : ""}
-            ${biz.subscription_active ? '<br/><span style="color:#22C55E;font-size:11px;">★ Premium</span>' : ""}
-          </div>`,
-          { className: "dark-popup" }
-        )
-        .addTo(markersRef.current!);
+      const popup = document.createElement("div");
+      popup.style.fontFamily = "Inter, sans-serif";
+      popup.style.color = "#E2E8F0";
+
+      const name = document.createElement("strong");
+      name.textContent = biz.name;
+      popup.appendChild(name);
+      popup.appendChild(document.createElement("br"));
+
+      const type = document.createElement("span");
+      type.style.textTransform = "capitalize";
+      type.style.fontSize = "12px";
+      type.textContent = biz.type.replace(/_/g, " ");
+      popup.appendChild(type);
+
+      if (address) {
+        popup.appendChild(document.createElement("br"));
+        const addressLine = document.createElement("span");
+        addressLine.style.fontSize = "11px";
+        addressLine.textContent = `📍 ${address}`;
+        popup.appendChild(addressLine);
+      }
+
+      if (biz.phone) {
+        const phoneHref = formatPhoneHref(biz.phone);
+        popup.appendChild(document.createElement("br"));
+        const phoneLink = document.createElement("a");
+        phoneLink.href = phoneHref;
+        phoneLink.target = "_top";
+        phoneLink.rel = "noopener noreferrer";
+        phoneLink.style.fontSize = "11px";
+        phoneLink.style.color = "#0EA5E9";
+        phoneLink.textContent = `📞 ${biz.phone}`;
+        phoneLink.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          openExternalProtocol(phoneHref);
+        });
+        popup.appendChild(phoneLink);
+      }
+
+      if (biz.subscription_active) {
+        popup.appendChild(document.createElement("br"));
+        const premium = document.createElement("span");
+        premium.style.color = "#22C55E";
+        premium.style.fontSize = "11px";
+        premium.textContent = "★ Premium";
+        popup.appendChild(premium);
+      }
+
+      marker.bindPopup(popup, { className: "dark-popup" }).addTo(markersRef.current!);
     });
 
     if (withCoords.length > 0) {
@@ -159,7 +219,7 @@ const DiscoverPage = () => {
     }
   }, [filtered]);
 
-  const insuranceCount = businesses.filter((b) => b.type === "insurance_provider").length;
+  const allFiltersActive = activeFilters.length === defaultActiveFilters.length;
 
   return (
     <div className="min-h-full flex flex-col">
@@ -178,33 +238,40 @@ const DiscoverPage = () => {
         {/* Overlay tabs */}
         <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
           <button
-            onClick={() => setActiveTab("all")}
+            onClick={() => setActiveFilters(defaultActiveFilters)}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === "all"
+              allFiltersActive
                 ? "bg-primary text-primary-foreground"
                 : "bg-secondary text-muted-foreground hover:text-foreground"
             }`}
           >
             All Services
           </button>
-          <button
-            onClick={() => setActiveTab("insurance")}
-            className={`shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
-              activeTab === "insurance"
-                ? "bg-[#8B5CF6] text-white"
-                : "bg-secondary text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Shield className="h-3.5 w-3.5" />
-            Insurance Providers
-            {insuranceCount > 0 && (
-              <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                activeTab === "insurance" ? "bg-white/20" : "bg-muted"
-              }`}>
-                {insuranceCount}
-              </span>
-            )}
-          </button>
+          {serviceFilters.map((filter) => {
+            const Icon = filter.icon;
+            const isActive = activeFilters.includes(filter.key);
+            const count = businesses.filter((business) => business.type === filter.key).length;
+
+            return (
+              <button
+                key={filter.key}
+                onClick={() => toggleFilter(filter.key)}
+                className={`shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+                  isActive
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {filter.label}
+                <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  isActive ? "bg-primary-foreground/15 text-primary-foreground" : "bg-muted"
+                }`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex gap-3 mb-6">
@@ -294,9 +361,12 @@ const DiscoverPage = () => {
                         <MapPin className="h-3 w-3 shrink-0" /> {address}
                       </p>
                     )}
-                    {biz.phone && isInsurance && (
+                    {biz.phone && (
                       <a
-                        href={`tel:${biz.phone.replace(/[^\d+]/g, "")}`}
+                        href={formatPhoneHref(biz.phone)}
+                        onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(biz.phone))}
+                        target="_top"
+                        rel="noopener noreferrer"
                         className="text-xs text-primary mt-1 hover:underline"
                       >
                         📞 {biz.phone}

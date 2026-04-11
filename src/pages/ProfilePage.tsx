@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
+import { formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import { supabase } from "@/integrations/supabase/client";
 
 interface BusinessRow {
@@ -166,7 +167,15 @@ const ProfilePage = () => {
               { icon: Mail, label: "Email", value: user.email },
               { icon: Phone, label: "Phone", value: (() => {
                 return primaryBusinessPhone ? (
-                  <a href={`tel:${primaryBusinessPhone}`} className="text-primary hover:underline">{primaryBusinessPhone}</a>
+                  <a
+                    href={formatPhoneHref(primaryBusinessPhone)}
+                    onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(primaryBusinessPhone))}
+                    target="_top"
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    {primaryBusinessPhone}
+                  </a>
                 ) : "Not set";
               })() },
               { icon: MapPin, label: "Location", value: (() => {

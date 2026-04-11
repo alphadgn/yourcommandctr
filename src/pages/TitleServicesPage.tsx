@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { formatMailtoHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import { useTitleProviders } from "@/hooks/useTitleProviders";
 import { formatBusinessAddress, titleServicesContact } from "@/lib/titleServices";
 
@@ -20,12 +21,14 @@ const TitleServicesPage = () => {
   const [selectedService, setSelectedService] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", details: "" });
   const { titleProviders, loading } = useTitleProviders();
+  const contactEmailHref = formatMailtoHref(titleServicesContact.email);
 
   const serviceRequestHref = selectedService
-    ? `mailto:${titleServicesContact.email}?subject=${encodeURIComponent(`Title Service Request: ${selectedService}`)}&body=${encodeURIComponent(
-        `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nService: ${selectedService}\n\nDetails:\n${formData.details}`,
-      )}`
-    : `mailto:${titleServicesContact.email}`;
+    ? formatMailtoHref(titleServicesContact.email, {
+        subject: `Title Service Request: ${selectedService}`,
+        body: `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nService: ${selectedService}\n\nDetails:\n${formData.details}`,
+      })
+    : contactEmailHref;
 
   const handleRequestEmailClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!formData.name || !formData.email) {
@@ -34,6 +37,7 @@ const TitleServicesPage = () => {
       return;
     }
 
+    handleExternalProtocolClick(e, serviceRequestHref);
     toast.success("Opening your email client to send the request.");
     setSelectedService(null);
     setFormData({ name: "", email: "", phone: "", details: "" });
@@ -120,7 +124,10 @@ const TitleServicesPage = () => {
             <p className="text-xs text-muted-foreground">The Title Specialist</p>
 
             <a
-              href={`mailto:${titleServicesContact.email}`}
+              href={contactEmailHref}
+              onClick={(event) => handleExternalProtocolClick(event, contactEmailHref)}
+              target="_top"
+              rel="noopener noreferrer"
               className="flex w-full items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-3 text-left text-sm text-primary transition-colors hover:bg-secondary/80 active:opacity-70"
               aria-label={`Email ${titleServicesContact.email}`}
             >
@@ -130,6 +137,9 @@ const TitleServicesPage = () => {
 
             <a
               href={titleServicesContact.phoneHref}
+              onClick={(event) => handleExternalProtocolClick(event, titleServicesContact.phoneHref)}
+              target="_top"
+              rel="noopener noreferrer"
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:opacity-70"
               aria-label={`Call ${titleServicesContact.phoneDisplay}`}
             >
@@ -199,6 +209,8 @@ const TitleServicesPage = () => {
                 <a
                   href={serviceRequestHref}
                   onClick={handleRequestEmailClick}
+                  target="_top"
+                  rel="noopener noreferrer"
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" />
