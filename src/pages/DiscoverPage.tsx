@@ -179,6 +179,7 @@ const DiscoverPage = () => {
   const { role } = useAuth();
   const isAdmin = role === "admin";
   const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [reviewStats, setReviewStats] = useState<Record<string, { avg: number; count: number }>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showLegend, setShowLegend] = useState(true);
@@ -189,8 +190,20 @@ const DiscoverPage = () => {
 
   useEffect(() => {
     const fetchBusinesses = async () => {
-      const { data } = await supabase.from("businesses").select("*").order("created_at", { ascending: false });
-      setBusinesses((data as Business[]) || []);
+      const [bizRes, reviewsRes] = await Promise.all([
+        supabase.from("businesses").select("*").order("created_at", { ascending: false }),
+        supabase.from("reviews").select("business_id, rating"),
+      ]);
+      setBusinesses((bizRes.data as Business[]) || []);
+      // Calculate avg ratings
+      const stats: Record<string, { avg: number; count: number }> = {};
+      (reviewsRes.data || []).forEach((r: any) => {
+        if (!stats[r.business_id]) stats[r.business_id] = { avg: 0, count: 0 };
+        stats[r.business_id].count++;
+        stats[r.business_id].avg += r.rating;
+      });
+      Object.keys(stats).forEach((k) => { stats[k].avg = stats[k].avg / stats[k].count; });
+      setReviewStats(stats);
       setLoading(false);
     };
     fetchBusinesses();
