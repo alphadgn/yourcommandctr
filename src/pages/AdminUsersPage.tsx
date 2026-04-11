@@ -38,10 +38,11 @@ const AdminUsersPage = () => {
   const [editBizZip, setEditBizZip] = useState("");
 
   const fetchData = async () => {
-    const [profilesRes, rolesRes, bizRes] = await Promise.all([
+    const [profilesRes, rolesRes, bizRes, reviewsRes] = await Promise.all([
       supabase.from("profiles").select("user_id, name"),
       supabase.from("user_roles").select("user_id, role"),
       supabase.from("businesses").select("*").order("name"),
+      supabase.from("reviews").select("*").order("created_at", { ascending: false }),
     ]);
     const profiles = profilesRes.data || [];
     const rolesData = rolesRes.data || [];
@@ -51,6 +52,21 @@ const AdminUsersPage = () => {
     });
     setUsers(merged);
     setBusinesses((bizRes.data as Tables<"businesses">[]) || []);
+    // Enrich reviews with names and responses
+    const reviewData = reviewsRes.data || [];
+    const reviewUserIds = [...new Set(reviewData.map((r: any) => r.user_id))];
+    const reviewBizIds = [...new Set(reviewData.map((r: any) => r.business_id))];
+    const [reviewProfilesRes, responsesRes] = await Promise.all([
+      reviewUserIds.length > 0 ? supabase.from("profiles").select("user_id, name").in("user_id", reviewUserIds) : { data: [] },
+      reviewData.length > 0 ? supabase.from("review_responses").select("*").in("review_id", reviewData.map((r: any) => r.id)) : { data: [] },
+    ]);
+    const enrichedReviews = reviewData.map((r: any) => ({
+      ...r,
+      reviewer_name: (reviewProfilesRes.data || []).find((p: any) => p.user_id === r.user_id)?.name || "Anonymous",
+      business_name: (bizRes.data || []).find((b: any) => b.id === r.business_id)?.name || "Unknown Business",
+      response: (responsesRes.data || []).find((resp: any) => resp.review_id === r.id) || null,
+    }));
+    setReviews(enrichedReviews);
     setLoading(false);
   };
 
