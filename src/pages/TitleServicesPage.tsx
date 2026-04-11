@@ -77,7 +77,10 @@ const TitleServicesPage = () => {
           <div className="mt-6 rounded-xl border border-badge-broker/30 bg-card p-6 shadow-card">
             <h3 className="font-heading text-lg font-bold text-foreground mb-3">Contact</h3>
             <p className="text-sm text-foreground font-semibold">Jennifer C. Lusk</p>
-            <p className="text-xs text-muted-foreground mb-3">The Title Specialist</p>
+            <p className="text-xs text-muted-foreground mb-1">The Title Specialist</p>
+            <p className="text-xs text-muted-foreground mb-3">
+              <a href="mailto:Howcanweassist.com@gmail.com" className="text-primary hover:underline">Howcanweassist.com@gmail.com</a>
+            </p>
             <a
               href="tel:+14708455673"
               className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"

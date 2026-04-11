@@ -160,13 +160,16 @@ const ProfilePage = () => {
             <h3 className="font-heading text-lg font-bold text-foreground">Account Details</h3>
             {[
               { icon: Mail, label: "Email", value: user.email },
-              { icon: Phone, label: "Phone", value: profile?.phone ? (
-                <a href={`tel:${profile.phone}`} className="text-primary hover:underline">{profile.phone}</a>
-              ) : "Not set" },
+              { icon: Phone, label: "Phone", value: (() => {
+                const phone = profile?.phone || (businesses.length > 0 ? businesses[0].phone : null);
+                return phone ? (
+                  <a href={`tel:${phone}`} className="text-primary hover:underline">{phone}</a>
+                ) : "Not set";
+              })() },
               { icon: MapPin, label: "Location", value: (() => {
-                if (businesses.length > 0) {
-                  const firstAddr = formatAddress(businesses[0]);
-                  if (firstAddr) return firstAddr;
+                for (const biz of businesses) {
+                  const addr = formatAddress(biz);
+                  if (addr) return addr;
                 }
                 return "Not set";
               })() },
