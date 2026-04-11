@@ -19,24 +19,22 @@ const services = [
 const TitleServicesPage = () => {
   const [selectedService, setSelectedService] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", details: "" });
-  const [sending, setSending] = useState(false);
   const { titleProviders, loading } = useTitleProviders();
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+
+  const serviceRequestHref = selectedService
+    ? `mailto:${titleServicesContact.email}?subject=${encodeURIComponent(`Title Service Request: ${selectedService}`)}&body=${encodeURIComponent(
+        `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nService: ${selectedService}\n\nDetails:\n${formData.details}`,
+      )}`
+    : `mailto:${titleServicesContact.email}`;
+
+  const handleRequestEmailClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!formData.name || !formData.email) {
+      e.preventDefault();
       toast.error("Name and email are required");
       return;
     }
-    setSending(true);
-
-    const subject = encodeURIComponent(`Title Service Request: ${selectedService}`);
-    const body = encodeURIComponent(
-      `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nService: ${selectedService}\n\nDetails:\n${formData.details}`
-    );
-    window.location.assign(`mailto:${titleServicesContact.email}?subject=${subject}&body=${body}`);
 
     toast.success("Opening your email client to send the request.");
-    setSending(false);
     setSelectedService(null);
     setFormData({ name: "", email: "", phone: "", details: "" });
   };
@@ -169,7 +167,7 @@ const TitleServicesPage = () => {
               <p className="text-xs text-muted-foreground mb-4">
                 Fill out the form below and we'll send your request to Associates Networking Team.
               </p>
-              <form onSubmit={handleSubmit} className="space-y-3">
+              <div className="space-y-3">
                 <input
                   value={formData.name}
                   onChange={(e) => setFormData((f) => ({ ...f, name: e.target.value }))}
@@ -198,15 +196,15 @@ const TitleServicesPage = () => {
                   rows={3}
                   className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none resize-none"
                 />
-                <button
-                  type="submit"
-                  disabled={sending}
+                <a
+                  href={serviceRequestHref}
+                  onClick={handleRequestEmailClick}
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" />
-                  {sending ? "Sending..." : "Send Request"}
-                </button>
-              </form>
+                  Send Request
+                </a>
+              </div>
             </motion.div>
           </motion.div>
         )}

@@ -8,10 +8,6 @@ import { formatBusinessAddress, formatPhoneHref } from "@/lib/titleServices";
 const OtherTitleServicesPage = () => {
   const { titleProviders, loading } = useTitleProviders();
 
-  const handleCall = (phone: string) => {
-    window.location.assign(formatPhoneHref(phone));
-  };
-
   return (
     <div className="min-h-full flex flex-col">
       <div className="flex-1 p-4 md:p-6">
@@ -48,14 +44,13 @@ const OtherTitleServicesPage = () => {
                 </div>
 
                 {provider.phone ? (
-                  <button
-                    type="button"
-                    onClick={() => handleCall(provider.phone!)}
+                  <a
+                    href={formatPhoneHref(provider.phone)}
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"
                   >
                     <Phone className="h-4 w-4" />
                     {provider.phone}
-                  </button>
+                  </a>
                 ) : null}
               </div>
             ))

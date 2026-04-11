@@ -295,12 +295,12 @@ const DiscoverPage = () => {
                       </p>
                     )}
                     {biz.phone && isInsurance && (
-                      <button
-                        onClick={() => window.open(`tel:${biz.phone!.replace(/[^\d+]/g, "")}`, "_self")}
+                      <a
+                        href={`tel:${biz.phone.replace(/[^\d+]/g, "")}`}
                         className="text-xs text-primary mt-1 hover:underline"
                       >
                         📞 {biz.phone}
-                      </button>
+                      </a>
                     )}
                     {biz.subscription_active && !isInsurance && (
                       <p className={`text-[10px] font-medium mt-0.5 ${is24h ? "text-pink-400" : open ? "text-badge-customer" : "text-destructive"}`}>
