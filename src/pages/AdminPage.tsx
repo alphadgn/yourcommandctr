@@ -18,7 +18,7 @@ interface UserWithRole {
 
 const AdminPage = () => {
   const { role, loading: authLoading } = useAuth();
-  const [tab, setTab] = useState<"overview" | "users" | "security">("overview");
+  const [tab, setTab] = useState<"overview" | "users" | "businesses" | "security">("overview");
   const [showFixModal, setShowFixModal] = useState<number | null>(null);
   const [users, setUsers] = useState<UserWithRole[]>([]);
   const [auctions, setAuctions] = useState<Tables<"auctions">[]>([]);
