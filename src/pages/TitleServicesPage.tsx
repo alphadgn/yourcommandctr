@@ -21,8 +21,6 @@ const TitleServicesPage = () => {
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", details: "" });
   const [sending, setSending] = useState(false);
   const { titleProviders, loading } = useTitleProviders();
-  const contactMailHref = `mailto:${titleServicesContact.email}`;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.email) {
