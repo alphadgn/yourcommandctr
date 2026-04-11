@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Trash2, Edit, X, Check, Building2, Plus, MapPin, Phone } from "lucide-react";
+import { Users, Trash2, Edit, X, Check, Building2, Plus, MapPin, Phone, Star, MessageSquare } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { Enums, Tables } from "@/integrations/supabase/types";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
+import { StarRating } from "@/components/reviews/BusinessReviews";
 
 interface ManagedUser {
   user_id: string;
@@ -22,7 +23,8 @@ const AdminUsersPage = () => {
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"users" | "businesses">("users");
+  const [tab, setTab] = useState<"users" | "businesses" | "reviews">("users");
+  const [reviews, setReviews] = useState<any[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRole, setEditRole] = useState<Enums<"app_role">>("customer");
   const [editName, setEditName] = useState("");
@@ -36,10 +38,11 @@ const AdminUsersPage = () => {
   const [editBizZip, setEditBizZip] = useState("");
 
   const fetchData = async () => {
-    const [profilesRes, rolesRes, bizRes] = await Promise.all([
+    const [profilesRes, rolesRes, bizRes, reviewsRes] = await Promise.all([
       supabase.from("profiles").select("user_id, name"),
       supabase.from("user_roles").select("user_id, role"),
       supabase.from("businesses").select("*").order("name"),
+      supabase.from("reviews").select("*").order("created_at", { ascending: false }),
     ]);
     const profiles = profilesRes.data || [];
     const rolesData = rolesRes.data || [];
@@ -49,6 +52,21 @@ const AdminUsersPage = () => {
     });
     setUsers(merged);
     setBusinesses((bizRes.data as Tables<"businesses">[]) || []);
+    // Enrich reviews with names and responses
+    const reviewData = reviewsRes.data || [];
+    const reviewUserIds = [...new Set(reviewData.map((r: any) => r.user_id))];
+    const reviewBizIds = [...new Set(reviewData.map((r: any) => r.business_id))];
+    const [reviewProfilesRes, responsesRes] = await Promise.all([
+      reviewUserIds.length > 0 ? supabase.from("profiles").select("user_id, name").in("user_id", reviewUserIds) : { data: [] },
+      reviewData.length > 0 ? supabase.from("review_responses").select("*").in("review_id", reviewData.map((r: any) => r.id)) : { data: [] },
+    ]);
+    const enrichedReviews = reviewData.map((r: any) => ({
+      ...r,
+      reviewer_name: (reviewProfilesRes.data || []).find((p: any) => p.user_id === r.user_id)?.name || "Anonymous",
+      business_name: (bizRes.data || []).find((b: any) => b.id === r.business_id)?.name || "Unknown Business",
+      response: (responsesRes.data || []).find((resp: any) => resp.review_id === r.id) || null,
+    }));
+    setReviews(enrichedReviews);
     setLoading(false);
   };
 
@@ -168,11 +186,63 @@ const AdminUsersPage = () => {
           >
             <Building2 className="h-3.5 w-3.5" /> Businesses ({businesses.length})
           </button>
+          <button
+            onClick={() => setTab("reviews")}
+            className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+              tab === "reviews" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Star className="h-3.5 w-3.5" /> Reviews ({reviews.length})
+          </button>
         </div>
 
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          </div>
+        ) : tab === "reviews" ? (
+          <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
+            <div className="divide-y divide-border">
+              {reviews.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-muted-foreground">No reviews yet</p>
+              ) : reviews.map((review: any) => (
+                <div key={review.id} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-sm font-medium text-foreground">{review.reviewer_name}</span>
+                      <span className="text-xs text-muted-foreground ml-2">on {review.business_name}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] text-muted-foreground">{new Date(review.created_at).toLocaleDateString()}</span>
+                      <button onClick={async () => {
+                        if (!confirm("Delete this review and its response?")) return;
+                        await supabase.from("reviews").delete().eq("id", review.id);
+                        toast.success("Review deleted"); fetchData();
+                      }} className="text-muted-foreground hover:text-destructive">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <StarRating rating={review.rating} />
+                  {review.comment && <p className="text-xs text-muted-foreground">{review.comment}</p>}
+                  {review.response && (
+                    <div className="ml-4 rounded-lg border border-primary/20 bg-primary/5 p-2 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-semibold text-primary">Business Response</span>
+                        <button onClick={async () => {
+                          if (!confirm("Delete this response?")) return;
+                          await supabase.from("review_responses").delete().eq("id", review.response.id);
+                          toast.success("Response deleted"); fetchData();
+                        }} className="text-muted-foreground hover:text-destructive">
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                      <p className="text-xs text-foreground">{review.response.response}</p>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         ) : tab === "users" ? (
           <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">

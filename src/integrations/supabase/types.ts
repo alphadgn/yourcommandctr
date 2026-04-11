@@ -85,6 +85,33 @@ export type Database = {
           },
         ]
       }
+      blacklisted_bidders: {
+        Row: {
+          blacklisted_at: string
+          id: string
+          reason: string
+          reinstated_at: string | null
+          reinstated_by: string | null
+          user_id: string
+        }
+        Insert: {
+          blacklisted_at?: string
+          id?: string
+          reason?: string
+          reinstated_at?: string | null
+          reinstated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          blacklisted_at?: string
+          id?: string
+          reason?: string
+          reinstated_at?: string | null
+          reinstated_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       businesses: {
         Row: {
           city: string | null
@@ -254,6 +281,41 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      review_responses: {
+        Row: {
+          created_at: string
+          id: string
+          responder_id: string
+          response: string
+          review_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          responder_id: string
+          response: string
+          review_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          responder_id?: string
+          response?: string
+          review_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_responses_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "reviews"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       reviews: {
         Row: {

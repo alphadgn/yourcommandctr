@@ -34,10 +34,11 @@ interface Business {
   open_days?: string[] | null;
 }
 
-const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress, getStatusColor, isBusinessOpen, is24Hour }: {
+const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress, getStatusColor, isBusinessOpen, is24Hour, avgRating, reviewCount }: {
   biz: Business; isAdmin: boolean; toggleSubscription: (id: string) => void;
   formatAddress: (b: Business) => string | null; getStatusColor: (b: Business) => string;
   isBusinessOpen: (b: Business) => boolean; is24Hour: (b: Business) => boolean;
+  avgRating: number; reviewCount: number;
 }) => {
   const [showReviews, setShowReviews] = useState(false);
   const dotColor = getStatusColor(biz);
@@ -59,6 +60,13 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress,
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h3 className="font-heading font-bold text-foreground truncate">{biz.name}</h3>
+            {reviewCount > 0 && (
+              <div className="flex items-center gap-1 shrink-0">
+                <Star className="h-3 w-3 fill-accent text-accent" />
+                <span className="text-xs font-semibold text-accent">{avgRating.toFixed(1)}</span>
+                <span className="text-[10px] text-muted-foreground">({reviewCount})</span>
+              </div>
+            )}
           </div>
           <p className="text-xs text-muted-foreground capitalize">{biz.type.replace(/_/g, " ")}</p>
           {address && (
@@ -171,6 +179,7 @@ const DiscoverPage = () => {
   const { role } = useAuth();
   const isAdmin = role === "admin";
   const [businesses, setBusinesses] = useState<Business[]>([]);
+  const [reviewStats, setReviewStats] = useState<Record<string, { avg: number; count: number }>>({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showLegend, setShowLegend] = useState(true);
@@ -181,8 +190,20 @@ const DiscoverPage = () => {
 
   useEffect(() => {
     const fetchBusinesses = async () => {
-      const { data } = await supabase.from("businesses").select("*").order("created_at", { ascending: false });
-      setBusinesses((data as Business[]) || []);
+      const [bizRes, reviewsRes] = await Promise.all([
+        supabase.from("businesses").select("*").order("created_at", { ascending: false }),
+        supabase.from("reviews").select("business_id, rating"),
+      ]);
+      setBusinesses((bizRes.data as Business[]) || []);
+      // Calculate avg ratings
+      const stats: Record<string, { avg: number; count: number }> = {};
+      (reviewsRes.data || []).forEach((r: any) => {
+        if (!stats[r.business_id]) stats[r.business_id] = { avg: 0, count: 0 };
+        stats[r.business_id].count++;
+        stats[r.business_id].avg += r.rating;
+      });
+      Object.keys(stats).forEach((k) => { stats[k].avg = stats[k].avg / stats[k].count; });
+      setReviewStats(stats);
       setLoading(false);
     };
     fetchBusinesses();
@@ -431,7 +452,7 @@ const DiscoverPage = () => {
               const address = formatAddress(biz);
               const isInsurance = biz.type === "insurance_provider";
               return (
-                <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} formatAddress={formatAddress} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} />
+                <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} formatAddress={formatAddress} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} avgRating={reviewStats[biz.id]?.avg || 0} reviewCount={reviewStats[biz.id]?.count || 0} />
               );
             })
           )}
