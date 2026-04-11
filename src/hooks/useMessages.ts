@@ -24,9 +24,9 @@ export const useMessages = (channel: string) => {
       // Fetch profile names
       const userIds = [...new Set(data.map((m) => m.user_id))];
       const { data: profiles } = await supabase
-        .from("profiles")
+        .from("profiles_public" as any)
         .select("user_id, name")
-        .in("user_id", userIds);
+        .in("user_id", userIds) as { data: { user_id: string; name: string }[] | null };
 
       const nameMap = new Map(profiles?.map((p) => [p.user_id, p.name]) || []);
       setMessages(data.map((m) => ({ ...m, profile_name: nameMap.get(m.user_id) || "Unknown" })));
@@ -46,7 +46,7 @@ export const useMessages = (channel: string) => {
           if (payload.eventType === "INSERT") {
             const newMsg = payload.new as Tables<"messages">;
             if (!newMsg.parent_id) {
-              supabase.from("profiles").select("name").eq("user_id", newMsg.user_id).single().then(({ data }) => {
+              supabase.from("profiles_public" as any).select("name").eq("user_id", newMsg.user_id).single().then(({ data }: any) => {
                 setMessages((prev) => [...prev, { ...newMsg, profile_name: data?.name || "Unknown" }]);
               });
             }
