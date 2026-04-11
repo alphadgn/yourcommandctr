@@ -34,7 +34,93 @@ interface Business {
   open_days?: string[] | null;
 }
 
-const serviceFilters = [
+const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress, getStatusColor, isBusinessOpen, is24Hour }: {
+  biz: Business; isAdmin: boolean; toggleSubscription: (id: string) => void;
+  formatAddress: (b: Business) => string | null; getStatusColor: (b: Business) => string;
+  isBusinessOpen: (b: Business) => boolean; is24Hour: (b: Business) => boolean;
+}) => {
+  const [showReviews, setShowReviews] = useState(false);
+  const dotColor = getStatusColor(biz);
+  const open = isBusinessOpen(biz);
+  const _is24h = is24Hour(biz);
+  const address = formatAddress(biz);
+  const isInsurance = biz.type === "insurance_provider";
+
+  return (
+    <div className="rounded-xl border border-border bg-card shadow-card transition-colors hover:border-primary/30">
+      <div className="flex items-start gap-4 p-4">
+        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary mt-0.5">
+          {isInsurance ? (
+            <Shield className="h-4 w-4 text-[#8B5CF6]" />
+          ) : (
+            <div className="h-3 w-3 rounded-full" style={{ backgroundColor: dotColor }} />
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className="font-heading font-bold text-foreground truncate">{biz.name}</h3>
+          </div>
+          <p className="text-xs text-muted-foreground capitalize">{biz.type.replace(/_/g, " ")}</p>
+          {address && (
+            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+              <MapPin className="h-3 w-3 shrink-0" /> {address}
+            </p>
+          )}
+          {biz.phone && (
+            <a
+              href={formatPhoneHref(biz.phone)}
+              onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(biz.phone))}
+              target="_top"
+              rel="noopener noreferrer"
+              className="text-xs text-primary mt-1 hover:underline block"
+            >
+              📞 {biz.phone}
+            </a>
+          )}
+          {biz.subscription_active && !isInsurance && (
+            <p className={`text-[10px] font-medium mt-0.5 ${_is24h ? "text-pink-400" : open ? "text-badge-customer" : "text-destructive"}`}>
+              {_is24h ? "● Open 24 Hours" : open ? "● Open" : "● Closed"}
+            </p>
+          )}
+          <button
+            onClick={() => setShowReviews(!showReviews)}
+            className="flex items-center gap-1 text-[10px] text-primary hover:underline mt-1"
+          >
+            <Star className="h-3 w-3" />
+            {showReviews ? "Hide Reviews" : "Reviews & Ratings"}
+            {showReviews ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+          </button>
+        </div>
+        <div className="text-right shrink-0 flex flex-col items-end gap-1">
+          {isInsurance ? (
+            <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6]">Insurance</span>
+          ) : (
+            <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${biz.subscription_active ? "bg-badge-customer/15 text-badge-customer" : "bg-secondary text-muted-foreground"}`}>
+              {biz.subscription_active ? "Premium" : "Free"}
+            </span>
+          )}
+          {isAdmin && (
+            <button
+              onClick={() => toggleSubscription(biz.id)}
+              className={`text-[10px] font-medium px-2 py-0.5 rounded-full transition-colors ${
+                biz.subscription_active ? "bg-destructive/15 text-destructive hover:bg-destructive/25" : "bg-badge-customer/15 text-badge-customer hover:bg-badge-customer/25"
+              }`}
+            >
+              {biz.subscription_active ? "Hide" : "Show"}
+            </button>
+          )}
+        </div>
+      </div>
+      {showReviews && (
+        <div className="px-4 pb-4">
+          <BusinessReviews businessId={biz.id} businessName={biz.name} />
+        </div>
+      )}
+    </div>
+  );
+};
+
+
   { key: "insurance_provider", label: "Insurance", icon: Shield },
   { key: "title_service", label: "Title Services", icon: FileText },
   { key: "title_company", label: "Title Providers", icon: Building2 },
