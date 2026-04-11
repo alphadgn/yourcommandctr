@@ -15,6 +15,22 @@ const TitleServicesPage = () => {
   const [selectedService, setSelectedService] = useState<string | null>(null);
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", details: "" });
   const [sending, setSending] = useState(false);
+  const contactEmail = "Howcanweassist.com@gmail.com";
+  const contactPhoneDisplay = "(470) 845-5673";
+  const contactPhoneHref = "+14708455673";
+
+  const openEmailClient = (subject?: string, body?: string) => {
+    const params = new URLSearchParams();
+    if (subject) params.set("subject", subject);
+    if (body) params.set("body", body);
+    const query = params.toString();
+
+    window.location.href = `mailto:${contactEmail}${query ? `?${query}` : ""}`;
+  };
+
+  const openPhoneDialer = () => {
+    window.location.href = `tel:${contactPhoneHref}`;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,12 +40,11 @@ const TitleServicesPage = () => {
     }
     setSending(true);
 
-    // Send via mailto as a fallback (no email infra needed)
-    const subject = encodeURIComponent(`Title Service Request: ${selectedService}`);
-    const body = encodeURIComponent(
+    const subject = `Title Service Request: ${selectedService}`;
+    const body =
       `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone}\nService: ${selectedService}\n\nDetails:\n${formData.details}`
-    );
-    window.open(`mailto:Howcanweassist.com@gmail.com?subject=${subject}&body=${body}`, "_blank");
+    ;
+    openEmailClient(subject, body);
 
     toast.success("Opening your email client to send the request.");
     setSending(false);
@@ -79,14 +94,21 @@ const TitleServicesPage = () => {
             <p className="text-sm text-foreground font-semibold">Jennifer C. Lusk</p>
             <p className="text-xs text-muted-foreground mb-1">The Title Specialist</p>
             <p className="text-xs text-muted-foreground mb-3">
-              <a href="mailto:Howcanweassist.com@gmail.com" className="text-primary hover:underline">Howcanweassist.com@gmail.com</a>
+              <button
+                type="button"
+                onClick={() => openEmailClient()}
+                className="text-primary hover:underline"
+              >
+                {contactEmail}
+              </button>
             </p>
-            <a
-              href="tel:+14708455673"
+            <button
+              type="button"
+              onClick={openPhoneDialer}
               className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
             >
-              <Phone className="h-4 w-4" /> (470) 845-5673
-            </a>
+              <Phone className="h-4 w-4" /> {contactPhoneDisplay}
+            </button>
           </div>
         </div>
       </div>
