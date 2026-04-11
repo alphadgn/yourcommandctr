@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Trash2, Edit, X, Check, Building2, Plus, MapPin, Phone } from "lucide-react";
+import { Users, Trash2, Edit, X, Check, Building2, Plus, MapPin, Phone, Star, MessageSquare } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import type { Enums, Tables } from "@/integrations/supabase/types";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
+import { StarRating } from "@/components/reviews/BusinessReviews";
 
 interface ManagedUser {
   user_id: string;
