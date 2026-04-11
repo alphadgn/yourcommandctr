@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Search, Filter, Plus, MapPin, X, Info } from "lucide-react";
+import { Search, Filter, Plus, MapPin, X, Info, Shield } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -32,6 +32,8 @@ interface Business {
   open_days?: string[] | null;
 }
 
+type MapTab = "all" | "insurance";
+
 const is24Hour = (biz: Business): boolean => {
   const openDays = biz.open_days || [];
   if (openDays.length !== 7) return false;
@@ -54,8 +56,9 @@ const isBusinessOpen = (biz: Business): boolean => {
 };
 
 const getStatusColor = (biz: Business): string => {
+  if (biz.type === "insurance_provider") return "#8B5CF6"; // purple for insurance
   if (!biz.subscription_active) return "#94A3B8";
-  if (is24Hour(biz)) return "#EC4899"; // pink
+  if (is24Hour(biz)) return "#EC4899";
   return isBusinessOpen(biz) ? "#22C55E" : "#EF4444";
 };
 
@@ -71,6 +74,7 @@ const DiscoverPage = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showLegend, setShowLegend] = useState(true);
+  const [activeTab, setActiveTab] = useState<MapTab>("all");
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
@@ -84,11 +88,12 @@ const DiscoverPage = () => {
     fetchBusinesses();
   }, []);
 
-  const filtered = businesses.filter(
-    (b) => b.name.toLowerCase().includes(search.toLowerCase()) || b.type.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = businesses.filter((b) => {
+    const matchesSearch = b.name.toLowerCase().includes(search.toLowerCase()) || b.type.toLowerCase().includes(search.toLowerCase());
+    if (activeTab === "insurance") return matchesSearch && b.type === "insurance_provider";
+    return matchesSearch;
+  });
 
-  // Admin toggle subscription
   const toggleSubscription = async (bizId: string) => {
     const biz = businesses.find((b) => b.id === bizId);
     if (!biz) return;
@@ -127,7 +132,7 @@ const DiscoverPage = () => {
       });
       const marker = L.marker([biz.location_lat!, biz.location_lng!], { icon });
 
-      if (biz.subscription_active) {
+      if (biz.subscription_active || biz.type === "insurance_provider") {
         marker.bindTooltip(biz.name, {
           permanent: true, direction: "top", offset: [0, -10], className: "dark-tooltip",
         });
@@ -140,7 +145,7 @@ const DiscoverPage = () => {
             <strong>${biz.name}</strong><br/>
             <span style="text-transform:capitalize;font-size:12px;">${biz.type.replace("_", " ")}</span>
             ${address ? `<br/><span style="font-size:11px;">📍 ${address}</span>` : ""}
-            ${biz.phone ? `<br/><span style="font-size:11px;">📞 ${biz.phone}</span>` : ""}
+            ${biz.phone ? `<br/><a href="tel:${biz.phone.replace(/[^\d+]/g, "")}" style="font-size:11px;color:#0EA5E9;">📞 ${biz.phone}</a>` : ""}
             ${biz.subscription_active ? '<br/><span style="color:#22C55E;font-size:11px;">★ Premium</span>' : ""}
           </div>`,
           { className: "dark-popup" }
@@ -154,6 +159,8 @@ const DiscoverPage = () => {
     }
   }, [filtered]);
 
+  const insuranceCount = businesses.filter((b) => b.type === "insurance_provider").length;
+
   return (
     <div className="min-h-full flex flex-col">
       <div className="flex-1 p-4 md:p-6">
@@ -166,6 +173,38 @@ const DiscoverPage = () => {
           <Link to="/register-business" className="flex items-center gap-1.5 rounded-lg bg-gradient-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:opacity-90">
             <Plus className="h-3.5 w-3.5" /> Register
           </Link>
+        </div>
+
+        {/* Overlay tabs */}
+        <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+          <button
+            onClick={() => setActiveTab("all")}
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === "all"
+                ? "bg-primary text-primary-foreground"
+                : "bg-secondary text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            All Services
+          </button>
+          <button
+            onClick={() => setActiveTab("insurance")}
+            className={`shrink-0 flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
+              activeTab === "insurance"
+                ? "bg-[#8B5CF6] text-white"
+                : "bg-secondary text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <Shield className="h-3.5 w-3.5" />
+            Insurance Providers
+            {insuranceCount > 0 && (
+              <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                activeTab === "insurance" ? "bg-white/20" : "bg-muted"
+              }`}>
+                {insuranceCount}
+              </span>
+            )}
+          </button>
         </div>
 
         <div className="flex gap-3 mb-6">
@@ -182,7 +221,6 @@ const DiscoverPage = () => {
         <div className="relative mb-6">
           <div ref={mapRef} className="relative h-64 overflow-hidden rounded-xl border border-border md:h-80 z-0" />
 
-          {/* Dismissable legend / pinch-to-zoom hint */}
           <AnimatePresence>
             {showLegend && (
               <motion.div
@@ -213,6 +251,10 @@ const DiscoverPage = () => {
                     <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#EC4899" }} />
                     <span className="text-[10px] text-muted-foreground">Open 24 Hours</span>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <div className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#8B5CF6" }} />
+                    <span className="text-[10px] text-muted-foreground">Insurance Provider</span>
+                  </div>
                 </div>
               </motion.div>
             )}
@@ -232,31 +274,50 @@ const DiscoverPage = () => {
               const open = isBusinessOpen(biz);
               const is24h = is24Hour(biz);
               const address = formatAddress(biz);
+              const isInsurance = biz.type === "insurance_provider";
               return (
                 <div key={biz.id} className="flex items-start gap-4 rounded-xl border border-border bg-card p-4 shadow-card transition-colors hover:border-primary/30">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary mt-0.5">
-                    <div className="h-3 w-3 rounded-full" style={{ backgroundColor: dotColor }} />
+                    {isInsurance ? (
+                      <Shield className="h-4 w-4 text-[#8B5CF6]" />
+                    ) : (
+                      <div className="h-3 w-3 rounded-full" style={{ backgroundColor: dotColor }} />
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <h3 className="font-heading font-bold text-foreground truncate">{biz.name}</h3>
                     </div>
-                    <p className="text-xs text-muted-foreground capitalize">{biz.type.replace("_", " ")}</p>
+                    <p className="text-xs text-muted-foreground capitalize">{biz.type.replace(/_/g, " ")}</p>
                     {address && (
                       <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
                         <MapPin className="h-3 w-3 shrink-0" /> {address}
                       </p>
                     )}
-                    {biz.subscription_active && (
+                    {biz.phone && isInsurance && (
+                      <button
+                        onClick={() => window.open(`tel:${biz.phone!.replace(/[^\d+]/g, "")}`, "_self")}
+                        className="text-xs text-primary mt-1 hover:underline"
+                      >
+                        📞 {biz.phone}
+                      </button>
+                    )}
+                    {biz.subscription_active && !isInsurance && (
                       <p className={`text-[10px] font-medium mt-0.5 ${is24h ? "text-pink-400" : open ? "text-badge-customer" : "text-destructive"}`}>
                         {is24h ? "● Open 24 Hours" : open ? "● Open" : "● Closed"}
                       </p>
                     )}
                   </div>
                   <div className="text-right shrink-0 flex flex-col items-end gap-1">
-                    <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${biz.subscription_active ? "bg-badge-customer/15 text-badge-customer" : "bg-secondary text-muted-foreground"}`}>
-                      {biz.subscription_active ? "Premium" : "Free"}
-                    </span>
+                    {isInsurance ? (
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-[#8B5CF6]/15 text-[#8B5CF6]">
+                        Insurance
+                      </span>
+                    ) : (
+                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full ${biz.subscription_active ? "bg-badge-customer/15 text-badge-customer" : "bg-secondary text-muted-foreground"}`}>
+                        {biz.subscription_active ? "Premium" : "Free"}
+                      </span>
+                    )}
                     {isAdmin && (
                       <button
                         onClick={() => toggleSubscription(biz.id)}
