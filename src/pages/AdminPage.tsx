@@ -95,6 +95,7 @@ const AdminPage = () => {
           {([
             { key: "overview" as const, icon: Activity, label: "Overview" },
             { key: "users" as const, icon: Users, label: "Users" },
+            { key: "businesses" as const, icon: Building2, label: "Businesses" },
             { key: "security" as const, icon: Shield, label: "Security" },
           ]).map((t) => (
             <button
