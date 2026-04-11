@@ -23,7 +23,8 @@ const AdminUsersPage = () => {
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"users" | "businesses">("users");
+  const [tab, setTab] = useState<"users" | "businesses" | "reviews">("users");
+  const [reviews, setReviews] = useState<any[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRole, setEditRole] = useState<Enums<"app_role">>("customer");
   const [editName, setEditName] = useState("");
