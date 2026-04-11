@@ -452,7 +452,7 @@ const DiscoverPage = () => {
               const address = formatAddress(biz);
               const isInsurance = biz.type === "insurance_provider";
               return (
-                <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} formatAddress={formatAddress} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} />
+                <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} formatAddress={formatAddress} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} avgRating={reviewStats[biz.id]?.avg || 0} reviewCount={reviewStats[biz.id]?.count || 0} />
               );
             })
           )}
