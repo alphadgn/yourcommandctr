@@ -88,7 +88,7 @@ const TitleServicesPage = () => {
           {/* Other Title Service Providers */}
           <Link
             to="/title-services/providers"
-            className="mt-6 block rounded-xl border border-border bg-card p-6 shadow-card transition-colors hover:border-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="group mt-6 block rounded-xl border border-border bg-card p-6 shadow-card transition-colors hover:border-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Open other title service providers"
           >
             <div className="mb-4 flex items-start justify-between gap-4">
