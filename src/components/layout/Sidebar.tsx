@@ -68,15 +68,17 @@ export const Sidebar = ({ open, onClose }: SidebarProps) => {
           })}
         </nav>
 
-        <div className="border-t border-border p-4">
-          <div className="rounded-lg bg-secondary p-3">
-            <p className="text-xs font-medium text-muted-foreground">Subscription</p>
-            <p className="mt-1 text-sm font-semibold text-foreground">Free Plan</p>
-            <button className="mt-2 w-full rounded-md bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-              Upgrade
-            </button>
+        {!isAdmin && (
+          <div className="border-t border-border p-4">
+            <div className="rounded-lg bg-secondary p-3">
+              <p className="text-xs font-medium text-muted-foreground">Subscription</p>
+              <p className="mt-1 text-sm font-semibold text-foreground">Free Plan</p>
+              <button className="mt-2 w-full rounded-md bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90">
+                Upgrade
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </aside>
     </>
   );
