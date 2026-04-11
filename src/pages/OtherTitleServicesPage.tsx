@@ -3,6 +3,7 @@ import { Building2, MapPin, Phone } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { useTitleProviders } from "@/hooks/useTitleProviders";
+import { handleExternalProtocolClick } from "@/lib/contactLinks";
 import { formatBusinessAddress, formatPhoneHref } from "@/lib/titleServices";
 
 const OtherTitleServicesPage = () => {
@@ -46,6 +47,9 @@ const OtherTitleServicesPage = () => {
                 {provider.phone ? (
                   <a
                     href={formatPhoneHref(provider.phone)}
+                    onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(provider.phone))}
+                    target="_top"
+                    rel="noopener noreferrer"
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"
                   >
                     <Phone className="h-4 w-4" />
