@@ -21,8 +21,6 @@ const TitleServicesPage = () => {
   const [formData, setFormData] = useState({ name: "", email: "", phone: "", details: "" });
   const [sending, setSending] = useState(false);
   const { titleProviders, loading } = useTitleProviders();
-  const contactMailHref = `mailto:${titleServicesContact.email}`;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name || !formData.email) {
@@ -124,25 +122,27 @@ const TitleServicesPage = () => {
           </Link>
 
           {/* Contact */}
-          <div className="mt-6 rounded-xl border border-badge-broker/30 bg-card p-6 shadow-card">
+          <div className="mt-6 rounded-xl border border-badge-broker/30 bg-card p-6 shadow-card space-y-3">
             <h3 className="font-heading text-lg font-bold text-foreground mb-3">Contact</h3>
             <p className="text-sm text-foreground font-semibold">Jennifer C. Lusk</p>
-            <p className="text-xs text-muted-foreground mb-2">The Title Specialist</p>
-            <a
-              href={contactMailHref}
-              className="mb-3 inline-flex items-center gap-1.5 text-left text-primary text-xs hover:underline"
-              aria-label={`Email ${titleServicesContact.email}`}
+            <p className="text-xs text-muted-foreground">The Title Specialist</p>
+
+            <button
+              type="button"
+              onClick={() => { window.open(`mailto:${titleServicesContact.email}`, "_self"); }}
+              className="flex w-full items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-3 text-left text-sm text-primary hover:bg-secondary/80 active:opacity-70"
             >
-              <Mail className="h-3.5 w-3.5" />
+              <Mail className="h-4 w-4 shrink-0" />
               {titleServicesContact.email}
-            </a>
-            <a
-              href={titleServicesContact.phoneHref}
-              className="inline-flex items-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90"
-              aria-label={`Call ${titleServicesContact.phoneDisplay}`}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { window.open(titleServicesContact.phoneHref, "_self"); }}
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 active:opacity-70"
             >
               <Phone className="h-4 w-4" /> {titleServicesContact.phoneDisplay}
-            </a>
+            </button>
           </div>
         </div>
       </div>
