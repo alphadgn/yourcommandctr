@@ -170,20 +170,20 @@ const ProfilePage = () => {
             {[
               { icon: Mail, label: "Email", value: user.email },
               { icon: Phone, label: "Phone", value: (() => {
-                return primaryBusinessPhone ? (
+                return displayPhone ? (
                   <a
-                    href={formatPhoneHref(primaryBusinessPhone)}
-                    onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(primaryBusinessPhone))}
+                    href={formatPhoneHref(displayPhone)}
+                    onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(displayPhone))}
                     target="_top"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline"
                   >
-                    {primaryBusinessPhone}
+                    {displayPhone}
                   </a>
                 ) : "Not set";
               })() },
               { icon: MapPin, label: "Location", value: (() => {
-                return primaryBusinessAddress || "Not set";
+                return displayAddress || "Not set";
               })() },
             ].map((item, i) => (
               <div key={i} className="flex items-center gap-3">
