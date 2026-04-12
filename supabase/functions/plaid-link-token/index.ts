@@ -32,7 +32,7 @@ serve(async (req) => {
         secret: PLAID_SECRET,
         user: { client_user_id: user.id },
         client_name: "AutoHub",
-        products: ["auth", "balance"],
+        products: ["auth", "transactions"],
         country_codes: ["US"],
         language: "en",
       }),
