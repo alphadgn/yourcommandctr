@@ -553,6 +553,8 @@ const DiscoverPage = () => {
           .dark-tooltip { background: #0F172A !important; border: 1px solid #0EA5E9 !important; border-radius: 6px !important; color: #E2E8F0 !important; font-family: 'Rajdhani', sans-serif !important; font-weight: 600 !important; font-size: 11px !important; padding: 2px 8px !important; box-shadow: 0 2px 8px rgba(14,165,233,0.3) !important; }
           .dark-tooltip::before { border-top-color: #0EA5E9 !important; }
           .leaflet-control-zoom a { background: #1E293B !important; color: #E2E8F0 !important; border-color: #334155 !important; }
+          .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: transparent !important; }
+          .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background: transparent !important; }
         `}</style>
       </div>
       <Footer />
