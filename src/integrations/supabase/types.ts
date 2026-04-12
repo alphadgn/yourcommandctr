@@ -286,6 +286,7 @@ export type Database = {
           location_lng: number | null
           name: string | null
           phone: string | null
+          search_radius_miles: number
           updated_at: string
           user_id: string
         }
@@ -298,6 +299,7 @@ export type Database = {
           location_lng?: number | null
           name?: string | null
           phone?: string | null
+          search_radius_miles?: number
           updated_at?: string
           user_id: string
         }
@@ -310,6 +312,7 @@ export type Database = {
           location_lng?: number | null
           name?: string | null
           phone?: string | null
+          search_radius_miles?: number
           updated_at?: string
           user_id?: string
         }
