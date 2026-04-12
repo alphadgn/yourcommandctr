@@ -87,8 +87,8 @@ const HomePage = () => {
         {/* Live Auction Preview */}
         <section className="mt-8 px-4 pb-8 md:px-8">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-heading font-bold text-foreground">🔴 Live Auctions</h2>
-            <Link to="/auctions" className="text-xs text-primary hover:underline">View all →</Link>
+            <h2 className="text-xl font-heading font-bold text-foreground mx-auto text-center flex-1">🔴 Live Auctions</h2>
+            <Link to="/auctions" className="text-xs text-primary hover:underline shrink-0">View all →</Link>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[
