@@ -239,6 +239,11 @@ const DiscoverPage = () => {
   const filtered = businesses.filter((b) => {
     const matchesSearch = b.name.toLowerCase().includes(search.toLowerCase()) || b.type.toLowerCase().includes(search.toLowerCase());
     if (!matchesSearch) return false;
+    // Distance filter: if user location is available, only show within radius
+    if (userLocation && b.location_lat && b.location_lng) {
+      const dist = haversineDistance(userLocation.lat, userLocation.lng, b.location_lat, b.location_lng);
+      if (dist > searchRadius) return false;
+    }
     if (!requestedServiceTypes.has(b.type as ServiceFilter)) return true;
     return activeFilters.includes(b.type as ServiceFilter);
   });
