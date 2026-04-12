@@ -5,6 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "leaflet.markercluster";
+import "leaflet.markercluster/dist/MarkerCluster.css";
+import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { toast } from "sonner";
@@ -223,7 +226,7 @@ const DiscoverPage = () => {
   const [searchRadius, setSearchRadius] = useState(100);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<L.LayerGroup | null>(null);
+  const markersRef = useRef<L.MarkerClusterGroup | null>(null);
 
   // Get user location
   useEffect(() => {
@@ -319,7 +322,20 @@ const DiscoverPage = () => {
       maxZoom: 19,
     }).addTo(map);
     L.control.zoom({ position: "topright" }).addTo(map);
-    markersRef.current = L.layerGroup().addTo(map);
+    markersRef.current = L.markerClusterGroup({
+      maxClusterRadius: 40,
+      spiderfyOnMaxZoom: true,
+      showCoverageOnHover: false,
+      zoomToBoundsOnClick: true,
+      iconCreateFunction: (cluster) => {
+        const count = cluster.getChildCount();
+        return L.divIcon({
+          html: `<div style="background:#0EA5E9;color:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid #0F172A;box-shadow:0 0 10px rgba(14,165,233,0.5);">${count}</div>`,
+          className: '',
+          iconSize: L.point(36, 36),
+        });
+      },
+    }).addTo(map);
     mapInstanceRef.current = map;
     return () => { map.remove(); mapInstanceRef.current = null; };
   }, []);
@@ -537,6 +553,8 @@ const DiscoverPage = () => {
           .dark-tooltip { background: #0F172A !important; border: 1px solid #0EA5E9 !important; border-radius: 6px !important; color: #E2E8F0 !important; font-family: 'Rajdhani', sans-serif !important; font-weight: 600 !important; font-size: 11px !important; padding: 2px 8px !important; box-shadow: 0 2px 8px rgba(14,165,233,0.3) !important; }
           .dark-tooltip::before { border-top-color: #0EA5E9 !important; }
           .leaflet-control-zoom a { background: #1E293B !important; color: #E2E8F0 !important; border-color: #334155 !important; }
+          .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: transparent !important; }
+          .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background: transparent !important; }
         `}</style>
       </div>
       <Footer />
