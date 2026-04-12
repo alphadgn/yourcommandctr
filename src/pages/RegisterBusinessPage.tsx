@@ -14,7 +14,9 @@ const businessTypes = [
   { value: "tow", label: "Tow Service" },
   { value: "parts_store", label: "Parts Store" },
   { value: "title_service", label: "Title Service" },
-  { value: "title_company", label: "Title Company" },
+  { value: "auto_parts_new", label: "Auto Parts (New)" },
+  { value: "auto_parts_used", label: "Auto Parts (Used / Salvage)" },
+  { value: "insurance_provider", label: "Insurance Provider" },
 ];
 
 const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];

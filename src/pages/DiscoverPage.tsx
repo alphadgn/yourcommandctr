@@ -186,7 +186,7 @@ const formatAddress = (biz: Business) => {
 };
 
 const DiscoverPage = () => {
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const isAdmin = role === "admin";
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [reviewStats, setReviewStats] = useState<Record<string, { avg: number; count: number }>>({});
@@ -194,9 +194,27 @@ const DiscoverPage = () => {
   const [search, setSearch] = useState("");
   const [showLegend, setShowLegend] = useState(true);
   const [activeFilters, setActiveFilters] = useState<ServiceFilter[]>(defaultActiveFilters);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [searchRadius, setSearchRadius] = useState(100);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
+
+  // Get user location
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {} // silently fail
+    );
+  }, []);
+
+  // Load user's search radius preference
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("search_radius_miles").eq("user_id", user.id).single().then(({ data }) => {
+      if (data?.search_radius_miles) setSearchRadius(data.search_radius_miles);
+    });
+  }, [user]);
 
   useEffect(() => {
     const fetchBusinesses = async () => {
