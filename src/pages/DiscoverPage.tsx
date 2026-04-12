@@ -275,7 +275,9 @@ const DiscoverPage = () => {
 
     if (!matchesSearch) return false;
 
-    if (userLocation && b.location_lat && b.location_lng) {
+    // Skip radius filtering for national businesses (insurance, auto parts chains)
+    const skipRadius = ["insurance_provider", "auto_parts_new", "auto_parts_used"].includes(b.type);
+    if (!skipRadius && userLocation && b.location_lat && b.location_lng) {
       const dist = haversineDistance(userLocation.lat, userLocation.lng, b.location_lat, b.location_lng);
       if (dist > searchRadius) return false;
     }
