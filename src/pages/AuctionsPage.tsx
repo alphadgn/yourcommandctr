@@ -53,12 +53,12 @@ const AuctionsPage = () => {
         setCanHost((data && data.length > 0) || false);
       }
 
-      // Check bank connection
+      // Check bank connection (using safe view that excludes access_token)
       const { data: plaidConn } = await supabase
-        .from("plaid_connections")
+        .from("plaid_connections_safe" as any)
         .select("available_balance")
         .eq("user_id", user.id)
-        .limit(1);
+        .limit(1) as { data: { available_balance: number }[] | null };
       if (plaidConn && plaidConn.length > 0) {
         setBankConnected(true);
         setBankBalance(Number(plaidConn[0].available_balance));

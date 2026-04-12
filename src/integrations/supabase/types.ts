@@ -450,6 +450,36 @@ export type Database = {
       }
     }
     Views: {
+      plaid_connections_safe: {
+        Row: {
+          available_balance: number | null
+          created_at: string | null
+          id: string | null
+          item_id: string | null
+          last_balance_check: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          available_balance?: number | null
+          created_at?: string | null
+          id?: string | null
+          item_id?: string | null
+          last_balance_check?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          available_balance?: number | null
+          created_at?: string | null
+          id?: string | null
+          item_id?: string | null
+          last_balance_check?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       profiles_public: {
         Row: {
           avatar_url: string | null
