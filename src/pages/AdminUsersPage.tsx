@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Trash2, Edit, X, Check, Building2, Plus, MapPin, Phone, Star, MessageSquare } from "lucide-react";
+import { Users, Trash2, Edit, X, Check, Building2, Plus, MapPin, Phone, Star, MessageSquare, Ban, RefreshCw } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,19 +16,29 @@ interface ManagedUser {
   role: Enums<"app_role">;
 }
 
+interface BlacklistedBidder {
+  id: string;
+  user_id: string;
+  reason: string;
+  blacklisted_at: string;
+  reinstated_at: string | null;
+  reinstated_by: string | null;
+  user_name?: string;
+}
+
 const roles: Enums<"app_role">[] = ["customer", "broker", "dealer", "title_company", "admin"];
 
 const AdminUsersPage = () => {
-  const { role, loading: authLoading } = useAuth();
+  const { role, user: authUser, loading: authLoading } = useAuth();
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<"users" | "businesses" | "reviews">("users");
+  const [tab, setTab] = useState<"users" | "businesses" | "reviews" | "blacklist">("users");
   const [reviews, setReviews] = useState<any[]>([]);
+  const [blacklist, setBlacklist] = useState<BlacklistedBidder[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRole, setEditRole] = useState<Enums<"app_role">>("customer");
   const [editName, setEditName] = useState("");
-  // Business editing
   const [editBizId, setEditBizId] = useState<string | null>(null);
   const [editBizName, setEditBizName] = useState("");
   const [editBizPhone, setEditBizPhone] = useState("");
@@ -38,11 +48,12 @@ const AdminUsersPage = () => {
   const [editBizZip, setEditBizZip] = useState("");
 
   const fetchData = async () => {
-    const [profilesRes, rolesRes, bizRes, reviewsRes] = await Promise.all([
+    const [profilesRes, rolesRes, bizRes, reviewsRes, blacklistRes] = await Promise.all([
       supabase.from("profiles").select("user_id, name"),
       supabase.from("user_roles").select("user_id, role"),
       supabase.from("businesses").select("*").order("name"),
       supabase.from("reviews").select("*").order("created_at", { ascending: false }),
+      supabase.from("blacklisted_bidders").select("*").order("blacklisted_at", { ascending: false }),
     ]);
     const profiles = profilesRes.data || [];
     const rolesData = rolesRes.data || [];
@@ -52,10 +63,10 @@ const AdminUsersPage = () => {
     });
     setUsers(merged);
     setBusinesses((bizRes.data as Tables<"businesses">[]) || []);
-    // Enrich reviews with names and responses
+
+    // Enrich reviews
     const reviewData = reviewsRes.data || [];
     const reviewUserIds = [...new Set(reviewData.map((r: any) => r.user_id))];
-    const reviewBizIds = [...new Set(reviewData.map((r: any) => r.business_id))];
     const [reviewProfilesRes, responsesRes] = await Promise.all([
       reviewUserIds.length > 0 ? supabase.from("profiles").select("user_id, name").in("user_id", reviewUserIds) : { data: [] },
       reviewData.length > 0 ? supabase.from("review_responses").select("*").in("review_id", reviewData.map((r: any) => r.id)) : { data: [] },
@@ -67,6 +78,20 @@ const AdminUsersPage = () => {
       response: (responsesRes.data || []).find((resp: any) => resp.review_id === r.id) || null,
     }));
     setReviews(enrichedReviews);
+
+    // Enrich blacklist with user names
+    const blData = (blacklistRes.data || []) as BlacklistedBidder[];
+    const blUserIds = [...new Set(blData.map((b) => b.user_id))];
+    let blProfiles: any[] = [];
+    if (blUserIds.length > 0) {
+      const { data } = await supabase.from("profiles").select("user_id, name").in("user_id", blUserIds);
+      blProfiles = data || [];
+    }
+    setBlacklist(blData.map((b) => ({
+      ...b,
+      user_name: blProfiles.find((p: any) => p.user_id === b.user_id)?.name || "Unknown",
+    })));
+
     setLoading(false);
   };
 
@@ -84,12 +109,7 @@ const AdminUsersPage = () => {
 
   if (role !== "admin") return <Navigate to="/" replace />;
 
-  const startEdit = (u: ManagedUser) => {
-    setEditingId(u.user_id);
-    setEditRole(u.role);
-    setEditName(u.name || "");
-  };
-
+  const startEdit = (u: ManagedUser) => { setEditingId(u.user_id); setEditRole(u.role); setEditName(u.name || ""); };
   const saveEdit = async () => {
     if (!editingId) return;
     try {
@@ -97,12 +117,8 @@ const AdminUsersPage = () => {
         supabase.from("profiles").update({ name: editName }).eq("user_id", editingId),
         supabase.from("user_roles").update({ role: editRole }).eq("user_id", editingId),
       ]);
-      toast.success("User updated");
-      setEditingId(null);
-      fetchData();
-    } catch {
-      toast.error("Failed to update user");
-    }
+      toast.success("User updated"); setEditingId(null); fetchData();
+    } catch { toast.error("Failed to update user"); }
   };
 
   const deleteUser = async (userId: string) => {
@@ -119,31 +135,20 @@ const AdminUsersPage = () => {
     toast.success("User removed");
   };
 
-  // Business management
   const startBizEdit = (biz: Tables<"businesses">) => {
-    setEditBizId(biz.id);
-    setEditBizName(biz.name);
-    setEditBizPhone(biz.phone || "");
-    setEditBizAddress(biz.street_address || "");
-    setEditBizCity(biz.city || "");
-    setEditBizState(biz.state || "");
-    setEditBizZip(biz.zip_code || "");
+    setEditBizId(biz.id); setEditBizName(biz.name); setEditBizPhone(biz.phone || "");
+    setEditBizAddress(biz.street_address || ""); setEditBizCity(biz.city || "");
+    setEditBizState(biz.state || ""); setEditBizZip(biz.zip_code || "");
   };
 
   const saveBizEdit = async () => {
     if (!editBizId) return;
     const { error } = await supabase.from("businesses").update({
-      name: editBizName,
-      phone: editBizPhone || null,
-      street_address: editBizAddress || null,
-      city: editBizCity || null,
-      state: editBizState || null,
-      zip_code: editBizZip || null,
+      name: editBizName, phone: editBizPhone || null, street_address: editBizAddress || null,
+      city: editBizCity || null, state: editBizState || null, zip_code: editBizZip || null,
     }).eq("id", editBizId);
     if (error) { toast.error(error.message); return; }
-    toast.success("Business updated");
-    setEditBizId(null);
-    fetchData();
+    toast.success("Business updated"); setEditBizId(null); fetchData();
   };
 
   const deleteBusiness = async (id: string) => {
@@ -154,51 +159,87 @@ const AdminUsersPage = () => {
     toast.success("Business deleted");
   };
 
+  const reinstateBidder = async (blacklistId: string) => {
+    if (!confirm("Reinstate this bidder? They will be able to bid again.")) return;
+    const { error } = await supabase.from("blacklisted_bidders").update({
+      reinstated_at: new Date().toISOString(),
+      reinstated_by: authUser?.id || null,
+    }).eq("id", blacklistId);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Bidder reinstated");
+    fetchData();
+  };
+
   return (
     <div className="min-h-full flex flex-col">
       <div className="flex-1 p-4 md:p-6">
         <BackButton />
-        <div className="flex items-center justify-between mb-4">
-          <div>
+        <div className="flex items-center justify-center mb-4">
+          <div className="text-center">
             <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl">
               <Users className="inline h-7 w-7 text-badge-admin mr-2" />
               User & Business Management
             </h1>
-            <p className="text-sm text-muted-foreground">Manage users and businesses</p>
+            <p className="text-sm text-muted-foreground">Manage users, businesses, reviews & blacklist</p>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-6">
-          <button
-            onClick={() => setTab("users")}
-            className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-              tab === "users" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Users className="h-3.5 w-3.5" /> Users ({users.length})
-          </button>
-          <button
-            onClick={() => setTab("businesses")}
-            className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-              tab === "businesses" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Building2 className="h-3.5 w-3.5" /> Businesses ({businesses.length})
-          </button>
-          <button
-            onClick={() => setTab("reviews")}
-            className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-              tab === "reviews" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Star className="h-3.5 w-3.5" /> Reviews ({reviews.length})
-          </button>
+        <div className="flex gap-2 mb-6 overflow-x-auto pb-1 justify-center">
+          {([
+            { key: "users" as const, icon: Users, label: "Users", count: users.length },
+            { key: "businesses" as const, icon: Building2, label: "Businesses", count: businesses.length },
+            { key: "reviews" as const, icon: Star, label: "Reviews", count: reviews.length },
+            { key: "blacklist" as const, icon: Ban, label: "Blacklist", count: blacklist.filter((b) => !b.reinstated_at).length },
+          ]).map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={`flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                tab === t.key ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <t.icon className="h-3.5 w-3.5" /> {t.label} ({t.count})
+            </button>
+          ))}
         </div>
 
         {loading ? (
           <div className="flex justify-center py-12">
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+          </div>
+        ) : tab === "blacklist" ? (
+          <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
+            <div className="divide-y divide-border">
+              {blacklist.length === 0 ? (
+                <p className="px-4 py-8 text-center text-sm text-muted-foreground">No blacklisted bidders</p>
+              ) : blacklist.map((entry) => (
+                <div key={entry.id} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="text-center flex-1">
+                      <span className="text-sm font-medium text-foreground">{entry.user_name}</span>
+                      <span className="text-[10px] text-muted-foreground ml-2">{entry.user_id.slice(0, 8)}…</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {entry.reinstated_at ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-badge-customer/15 text-badge-customer font-medium">Reinstated</span>
+                      ) : (
+                        <button onClick={() => reinstateBidder(entry.id)} className="flex items-center gap-1 rounded-lg bg-badge-customer/15 px-3 py-1 text-xs font-medium text-badge-customer hover:bg-badge-customer/25">
+                          <RefreshCw className="h-3 w-3" /> Reinstate
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground text-center">
+                    <span className="font-medium">Reason:</span> {entry.reason}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground text-center">
+                    Blacklisted: {new Date(entry.blacklisted_at).toLocaleDateString()}
+                    {entry.reinstated_at && ` • Reinstated: ${new Date(entry.reinstated_at).toLocaleDateString()}`}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
         ) : tab === "reviews" ? (
           <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
@@ -208,7 +249,7 @@ const AdminUsersPage = () => {
               ) : reviews.map((review: any) => (
                 <div key={review.id} className="p-4 space-y-2">
                   <div className="flex items-center justify-between">
-                    <div>
+                    <div className="text-center flex-1">
                       <span className="text-sm font-medium text-foreground">{review.reviewer_name}</span>
                       <span className="text-xs text-muted-foreground ml-2">on {review.business_name}</span>
                     </div>
@@ -223,8 +264,8 @@ const AdminUsersPage = () => {
                       </button>
                     </div>
                   </div>
-                  <StarRating rating={review.rating} />
-                  {review.comment && <p className="text-xs text-muted-foreground">{review.comment}</p>}
+                  <div className="flex justify-center"><StarRating rating={review.rating} /></div>
+                  {review.comment && <p className="text-xs text-muted-foreground text-center">{review.comment}</p>}
                   {review.response && (
                     <div className="ml-4 rounded-lg border border-primary/20 bg-primary/5 p-2 space-y-1">
                       <div className="flex items-center justify-between">
@@ -237,7 +278,7 @@ const AdminUsersPage = () => {
                           <Trash2 className="h-3 w-3" />
                         </button>
                       </div>
-                      <p className="text-xs text-foreground">{review.response.response}</p>
+                      <p className="text-xs text-foreground text-center">{review.response.response}</p>
                     </div>
                   )}
                 </div>
@@ -250,15 +291,15 @@ const AdminUsersPage = () => {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-secondary">
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">User</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Role</th>
-                    <th className="px-4 py-3 text-right font-medium text-muted-foreground">Actions</th>
+                    <th className="px-4 py-3 text-center font-medium text-muted-foreground">User</th>
+                    <th className="px-4 py-3 text-center font-medium text-muted-foreground">Role</th>
+                    <th className="px-4 py-3 text-center font-medium text-muted-foreground">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {users.map((u) => (
                     <tr key={u.user_id} className="border-b border-border last:border-0">
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-center">
                         {editingId === u.user_id ? (
                           <input value={editName} onChange={(e) => setEditName(e.target.value)} className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-none focus:border-primary w-full max-w-[200px]" />
                         ) : (
@@ -268,7 +309,7 @@ const AdminUsersPage = () => {
                           </>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-center">
                         {editingId === u.user_id ? (
                           <select value={editRole} onChange={(e) => setEditRole(e.target.value as Enums<"app_role">)} className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-none focus:border-primary">
                             {roles.map((r) => (<option key={r} value={r}>{r}</option>))}
@@ -277,14 +318,14 @@ const AdminUsersPage = () => {
                           <RoleBadge role={u.role} />
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-center">
                         {editingId === u.user_id ? (
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center justify-center gap-1">
                             <button onClick={saveEdit} className="rounded p-1.5 text-badge-customer hover:bg-secondary"><Check className="h-4 w-4" /></button>
                             <button onClick={() => setEditingId(null)} className="rounded p-1.5 text-destructive hover:bg-secondary"><X className="h-4 w-4" /></button>
                           </div>
                         ) : (
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center justify-center gap-1">
                             <button onClick={() => startEdit(u)} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><Edit className="h-4 w-4" /></button>
                             <button onClick={() => deleteUser(u.user_id)} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
                           </div>
@@ -300,22 +341,21 @@ const AdminUsersPage = () => {
             </div>
           </div>
         ) : (
-          /* Businesses tab */
           <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-secondary">
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground">Business</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Address</th>
-                    <th className="px-4 py-3 text-left font-medium text-muted-foreground hidden md:table-cell">Phone</th>
-                    <th className="px-4 py-3 text-right font-medium text-muted-foreground">Actions</th>
+                    <th className="px-4 py-3 text-center font-medium text-muted-foreground">Business</th>
+                    <th className="px-4 py-3 text-center font-medium text-muted-foreground hidden md:table-cell">Address</th>
+                    <th className="px-4 py-3 text-center font-medium text-muted-foreground hidden md:table-cell">Phone</th>
+                    <th className="px-4 py-3 text-center font-medium text-muted-foreground">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {businesses.map((biz) => (
                     <tr key={biz.id} className="border-b border-border last:border-0">
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-center">
                         {editBizId === biz.id ? (
                           <div className="space-y-1">
                             <input value={editBizName} onChange={(e) => setEditBizName(e.target.value)} placeholder="Name" className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-none focus:border-primary w-full" />
@@ -340,7 +380,7 @@ const AdminUsersPage = () => {
                           </>
                         )}
                       </td>
-                      <td className="px-4 py-3 hidden md:table-cell">
+                      <td className="px-4 py-3 hidden md:table-cell text-center">
                         {editBizId === biz.id ? (
                           <div className="space-y-1">
                             <input value={editBizAddress} onChange={(e) => setEditBizAddress(e.target.value)} placeholder="Street" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-full" />
@@ -356,21 +396,21 @@ const AdminUsersPage = () => {
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3 hidden md:table-cell">
+                      <td className="px-4 py-3 hidden md:table-cell text-center">
                         {editBizId === biz.id ? (
                           <input value={editBizPhone} onChange={(e) => setEditBizPhone(e.target.value)} placeholder="Phone" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-full" />
                         ) : (
                           <p className="text-xs text-muted-foreground">{biz.phone || "—"}</p>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-4 py-3 text-center">
                         {editBizId === biz.id ? (
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center justify-center gap-1">
                             <button onClick={saveBizEdit} className="rounded p-1.5 text-badge-customer hover:bg-secondary"><Check className="h-4 w-4" /></button>
                             <button onClick={() => setEditBizId(null)} className="rounded p-1.5 text-destructive hover:bg-secondary"><X className="h-4 w-4" /></button>
                           </div>
                         ) : (
-                          <div className="flex items-center justify-end gap-1">
+                          <div className="flex items-center justify-center gap-1">
                             <button onClick={() => startBizEdit(biz)} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><Edit className="h-4 w-4" /></button>
                             <button onClick={() => deleteBusiness(biz.id)} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
                           </div>

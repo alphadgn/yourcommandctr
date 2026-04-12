@@ -164,7 +164,7 @@ const isBusinessOpen = (biz: Business): boolean => {
 };
 
 const getStatusColor = (biz: Business): string => {
-  if (biz.type === "insurance_provider") return "#8B5CF6"; // purple for insurance
+  if (biz.type === "insurance_provider") return "#8B5CF6";
   if (!biz.subscription_active) return "#94A3B8";
   if (is24Hour(biz)) return "#EC4899";
   return isBusinessOpen(biz) ? "#22C55E" : "#EF4444";
@@ -195,7 +195,6 @@ const DiscoverPage = () => {
         supabase.from("reviews").select("business_id, rating"),
       ]);
       setBusinesses((bizRes.data as Business[]) || []);
-      // Calculate avg ratings
       const stats: Record<string, { avg: number; count: number }> = {};
       (reviewsRes.data || []).forEach((r: any) => {
         if (!stats[r.business_id]) stats[r.business_id] = { avg: 0, count: 0 };
@@ -222,6 +221,14 @@ const DiscoverPage = () => {
         ? current.filter((value) => value !== filter)
         : [...current, filter],
     );
+  };
+
+  const toggleAllServices = () => {
+    if (activeFilters.length === defaultActiveFilters.length) {
+      setActiveFilters([]);
+    } else {
+      setActiveFilters([...defaultActiveFilters]);
+    }
   };
 
   const toggleSubscription = async (bizId: string) => {
@@ -335,7 +342,7 @@ const DiscoverPage = () => {
       <div className="flex-1 p-4 md:p-6">
         <BackButton />
         <div className="flex items-center justify-between mb-6">
-          <div>
+          <div className="text-center flex-1">
             <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl">Discover Services</h1>
             <p className="text-sm text-muted-foreground">Find automotive services near you</p>
           </div>
@@ -347,7 +354,7 @@ const DiscoverPage = () => {
         {/* Overlay tabs */}
         <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
           <button
-            onClick={() => setActiveFilters(defaultActiveFilters)}
+            onClick={toggleAllServices}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
               allFiltersActive
                 ? "bg-primary text-primary-foreground"
@@ -445,16 +452,9 @@ const DiscoverPage = () => {
               No businesses found. {businesses.length === 0 ? "Businesses with active subscriptions will appear here." : "Try a different search."}
             </p>
           ) : (
-            filtered.map((biz) => {
-              const dotColor = getStatusColor(biz);
-              const open = isBusinessOpen(biz);
-              const is24h = is24Hour(biz);
-              const address = formatAddress(biz);
-              const isInsurance = biz.type === "insurance_provider";
-              return (
-                <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} formatAddress={formatAddress} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} avgRating={reviewStats[biz.id]?.avg || 0} reviewCount={reviewStats[biz.id]?.count || 0} />
-              );
-            })
+            filtered.map((biz) => (
+              <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} formatAddress={formatAddress} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} avgRating={reviewStats[biz.id]?.avg || 0} reviewCount={reviewStats[biz.id]?.count || 0} />
+            ))
           )}
         </div>
 

@@ -42,6 +42,11 @@ const ProfilePage = () => {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
+  // Account details editing
+  const [editingDetails, setEditingDetails] = useState(false);
+  const [editPhone, setEditPhone] = useState("");
+  const [savingDetails, setSavingDetails] = useState(false);
+
   const isAdmin = role === "admin";
 
   useEffect(() => {
@@ -60,6 +65,7 @@ const ProfilePage = () => {
 
   useEffect(() => {
     if (profile?.name) setEditName(profile.name);
+    if (profile?.phone) setEditPhone(profile.phone);
   }, [profile]);
 
   const handleSignOut = async () => {
@@ -91,6 +97,14 @@ const ProfilePage = () => {
     if (error) { toast.error(error.message); } else { toast.success("Profile updated"); setEditingProfile(false); window.location.reload(); }
   };
 
+  const handleSaveDetails = async () => {
+    if (!user) return;
+    setSavingDetails(true);
+    const { error } = await supabase.from("profiles").update({ phone: editPhone.trim() || null }).eq("user_id", user.id);
+    setSavingDetails(false);
+    if (error) { toast.error(error.message); } else { toast.success("Account details updated"); setEditingDetails(false); window.location.reload(); }
+  };
+
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
@@ -113,7 +127,6 @@ const ProfilePage = () => {
 
   const displayPhone = profile?.phone || null;
   const displayAddress = (() => {
-    // Always show only the user's OWN businesses for address, even for admin
     const ownBiz = [...businesses]
       .filter((b) => b.owner_id === user?.id)
       .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
@@ -127,11 +140,11 @@ const ProfilePage = () => {
     <div className="min-h-full flex flex-col">
       <div className="flex-1 p-4 md:p-6">
         <BackButton />
-        <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl mb-6">Profile</h1>
+        <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl mb-6 text-center">Profile</h1>
 
-        <div className="max-w-2xl space-y-6">
+        <div className="max-w-2xl mx-auto space-y-6">
           {/* Avatar & Name */}
-          <div className="flex items-center gap-4 rounded-xl border border-border bg-card p-6 shadow-card">
+          <div className="flex flex-col items-center gap-4 rounded-xl border border-border bg-card p-6 shadow-card">
             <div className="relative">
               {profile?.avatar_url ? (
                 <img src={profile.avatar_url} alt="Avatar" className="h-16 w-16 rounded-full object-cover border-2 border-primary" />
@@ -145,8 +158,8 @@ const ProfilePage = () => {
                 <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} disabled={avatarUploading} />
               </label>
             </div>
-            <div className="flex-1">
-              <div className="flex items-center gap-2">
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-2">
                 {editingProfile ? (
                   <div className="flex items-center gap-2">
                     <input value={editName} onChange={(e) => setEditName(e.target.value)} className="rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-none" />
@@ -168,42 +181,69 @@ const ProfilePage = () => {
 
           {/* Account Details */}
           <div className="rounded-xl border border-border bg-card p-6 shadow-card space-y-4">
-            <h3 className="font-heading text-lg font-bold text-foreground">Account Details</h3>
-            {[
-              { icon: Mail, label: "Email", value: user.email },
-              { icon: Phone, label: "Phone", value: (() => {
-                return displayPhone ? (
-                  <a
-                    href={formatPhoneHref(displayPhone)}
-                    onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(displayPhone))}
-                    target="_top"
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    {displayPhone}
-                  </a>
-                ) : "Not set";
-              })() },
-              { icon: MapPin, label: "Location", value: (() => {
-                return displayAddress || "Not set";
-              })() },
-            ].map((item, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <item.icon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground w-20 shrink-0">{item.label}</span>
-                <span className="text-sm text-foreground break-all">{item.value}</span>
+            <div className="flex items-center justify-center gap-2">
+              <h3 className="font-heading text-lg font-bold text-foreground text-center">Account Details</h3>
+              <button onClick={() => setEditingDetails(!editingDetails)} className="text-muted-foreground hover:text-foreground">
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            {editingDetails ? (
+              <div className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <Mail className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground w-20 shrink-0">Email</span>
+                  <span className="text-sm text-foreground break-all">{user.email}</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Phone className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground w-20 shrink-0">Phone</span>
+                  <input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="Enter phone" className="flex-1 rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-none" />
+                </div>
+                <div className="flex items-center gap-3">
+                  <MapPin className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-sm text-muted-foreground w-20 shrink-0">Location</span>
+                  <span className="text-sm text-foreground break-all">{displayAddress || "Not set"}</span>
+                </div>
+                <div className="flex justify-center gap-2 mt-2">
+                  <button onClick={handleSaveDetails} disabled={savingDetails} className="rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">{savingDetails ? "Saving..." : "Save"}</button>
+                  <button onClick={() => setEditingDetails(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
+                </div>
               </div>
-            ))}
+            ) : (
+              <>
+                {[
+                  { icon: Mail, label: "Email", value: user.email },
+                  { icon: Phone, label: "Phone", value: (() => {
+                    return displayPhone ? (
+                      <a
+                        href={formatPhoneHref(displayPhone)}
+                        onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(displayPhone))}
+                        target="_top"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline"
+                      >
+                        {displayPhone}
+                      </a>
+                    ) : "Not set";
+                  })() },
+                  { icon: MapPin, label: "Location", value: displayAddress || "Not set" },
+                ].map((item, i) => (
+                  <div key={i} className="flex items-center gap-3 justify-center">
+                    <item.icon className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground w-20 shrink-0">{item.label}</span>
+                    <span className="text-sm text-foreground break-all">{item.value}</span>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
 
           {/* My Businesses */}
           <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-primary" />
-                <h3 className="font-heading text-lg font-bold text-foreground">{isAdmin ? "All Businesses" : "My Businesses"}</h3>
-              </div>
-              <Link to="/register-business" className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">+ Register</Link>
+            <div className="flex items-center justify-center mb-4 gap-2">
+              <Building2 className="h-5 w-5 text-primary" />
+              <h3 className="font-heading text-lg font-bold text-foreground">{isAdmin ? "All Businesses" : "My Businesses"}</h3>
+              <Link to="/register-business" className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 ml-auto">+ Register</Link>
             </div>
 
             {bizLoading ? (
@@ -216,8 +256,8 @@ const ProfilePage = () => {
                   const address = formatAddress(biz);
                   return (
                     <div key={biz.id} className="flex items-start gap-3 rounded-lg border border-border bg-secondary p-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
+                      <div className="flex-1 min-w-0 text-center">
+                        <div className="flex items-center justify-center gap-2">
                           <h4 className="text-sm font-semibold text-foreground truncate">{biz.name}</h4>
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${biz.subscription_active ? "bg-badge-customer/15 text-badge-customer" : "bg-secondary text-muted-foreground border border-border"}`}>
                             {biz.subscription_active ? "Active" : "Inactive"}
@@ -225,7 +265,7 @@ const ProfilePage = () => {
                         </div>
                         <p className="text-xs text-muted-foreground capitalize">{biz.type.replace("_", " ")}</p>
                         {address && (
-                          <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                          <p className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
                             <MapPin className="h-3 w-3 shrink-0" /> {address}
                           </p>
                         )}
@@ -245,7 +285,7 @@ const ProfilePage = () => {
 
           {/* Subscription */}
           <div className={`rounded-xl border bg-card p-6 shadow-card ${isAdmin ? "border-badge-admin/40" : subscribed ? "border-badge-customer/40" : "border-border"}`}>
-            <div className="flex items-center gap-3 mb-4">
+            <div className="flex items-center justify-center gap-3 mb-4">
               <CreditCard className="h-5 w-5 text-primary" />
               <h3 className="font-heading text-lg font-bold text-foreground">Subscription</h3>
               {!isAdmin && (
@@ -254,9 +294,9 @@ const ProfilePage = () => {
                 </button>
               )}
             </div>
-            <div className="rounded-lg bg-secondary p-4">
+            <div className="rounded-lg bg-secondary p-4 text-center">
               {isAdmin ? (
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-center gap-2">
                   <CheckCircle className="h-4 w-4 text-badge-admin" />
                   <p className="text-sm font-semibold text-foreground">Administrator — Full Access</p>
                   <span className="rounded-full bg-badge-admin/15 px-2 py-0.5 text-[10px] font-bold text-badge-admin">ADMIN</span>
@@ -265,22 +305,20 @@ const ProfilePage = () => {
                 <div className="flex justify-center py-2"><div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
               ) : subscribed ? (
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-center gap-2">
                     <CheckCircle className="h-4 w-4 text-badge-customer" />
                     <p className="text-sm font-semibold text-foreground">Premium Plan</p>
                     <span className="rounded-full bg-badge-customer/15 px-2 py-0.5 text-[10px] font-bold text-badge-customer">ACTIVE</span>
                   </div>
                   <p className="text-xs text-muted-foreground">Your business is visible on the map. Renews {subscriptionEnd ? new Date(subscriptionEnd).toLocaleDateString() : "soon"}.</p>
-                  <button onClick={handleManage} className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-muted">
+                  <button onClick={handleManage} className="flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-muted mx-auto">
                     <ExternalLink className="h-3.5 w-3.5" /> Manage Subscription
                   </button>
                 </div>
               ) : (
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">Free Plan</p>
-                    <p className="text-xs text-muted-foreground">Upgrade to get map visibility & premium features</p>
-                  </div>
+                <div className="flex flex-col items-center gap-2">
+                  <p className="text-sm font-semibold text-foreground">Free Plan</p>
+                  <p className="text-xs text-muted-foreground">Upgrade to get map visibility & premium features</p>
                   <button onClick={handleUpgrade} disabled={checkoutLoading} className="rounded-lg bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
                     {checkoutLoading ? "Loading..." : "$29.99/mo"}
                   </button>
@@ -289,7 +327,7 @@ const ProfilePage = () => {
             </div>
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex justify-center gap-3">
             <button className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground">
               <Shield className="h-4 w-4" /> Security Settings
             </button>

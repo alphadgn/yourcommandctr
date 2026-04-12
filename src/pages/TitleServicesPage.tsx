@@ -1,4 +1,4 @@
-import { ArrowRight, Building2, FileText, Mail, Phone, Send, X } from "lucide-react";
+import { Building2, FileText, Mail, Phone, Send, X } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { motion, AnimatePresence } from "framer-motion";
@@ -47,88 +47,36 @@ const TitleServicesPage = () => {
     <div className="min-h-full flex flex-col">
       <div className="flex-1 p-4 md:p-6">
         <BackButton />
-        <div className="mb-6">
+        <div className="mb-6 text-center">
           <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl">Title Services</h1>
           <p className="text-sm text-muted-foreground">Provided by Associates Networking Team</p>
         </div>
 
-        <div className="max-w-2xl space-y-4">
-          {services.map((svc, i) => (
-            <motion.div
-              key={svc.name}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1, duration: 0.4 }}
-              className="rounded-xl border border-border bg-card p-5 shadow-card cursor-pointer hover:border-primary/40 transition-colors"
-              onClick={() => setSelectedService(svc.name)}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary">
-                    <FileText className="h-5 w-5 text-badge-broker" />
-                  </div>
-                  <div>
-                    <h3 className="font-heading text-lg font-bold text-foreground">{svc.name}</h3>
-                    <p className="mt-1 text-xs text-muted-foreground">{svc.desc}</p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded-full bg-primary/10 px-3 py-1 text-sm font-bold text-primary">
-                  {svc.price}
-                </span>
-              </div>
-            </motion.div>
-          ))}
-
-          {/* Other Title Service Providers */}
-          <Link
-            to="/title-services/providers"
-            className="group mt-6 block rounded-xl border border-border bg-card p-6 shadow-card transition-colors hover:border-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Open other title service providers"
+        <div className="max-w-2xl mx-auto space-y-4">
+          {/* Contact — highlighted with glow */}
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="rounded-xl border-2 border-primary/50 bg-card p-6 shadow-card space-y-3 relative overflow-hidden"
+            style={{
+              boxShadow: "0 0 20px rgba(14, 165, 233, 0.3), 0 0 40px rgba(14, 165, 233, 0.15), 0 0 60px rgba(14, 165, 233, 0.08)",
+              animation: "glowPulse 2s ease-in-out infinite alternate",
+            }}
           >
-            <div className="mb-4 flex items-start justify-between gap-4">
-              <div>
-                <h3 className="font-heading text-lg font-bold text-foreground flex items-center gap-2">
-                  <Building2 className="h-5 w-5 text-primary" />
-                  Other Title Service Providers
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground">Tap anywhere on this card to open the full alphabetical company list.</p>
-              </div>
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-primary transition-transform group-hover:translate-x-1">
-                <ArrowRight className="h-4 w-4" />
-              </div>
-            </div>
-
-            {loading ? (
-              <p className="text-xs text-muted-foreground">Loading registered title service providers...</p>
-            ) : titleProviders.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No other title service providers registered yet.</p>
-            ) : (
-              <div className="space-y-2">
-                {titleProviders.slice(0, 3).map((provider) => (
-                  <div key={provider.id} className="flex items-center justify-between rounded-lg bg-secondary p-3">
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">{provider.name}</p>
-                      <p className="text-xs text-muted-foreground">{formatBusinessAddress(provider)}</p>
-                    </div>
-                    <span className="text-xs text-muted-foreground">Listed</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Link>
-
-          {/* Contact */}
-          <div className="mt-6 rounded-xl border border-badge-broker/30 bg-card p-6 shadow-card space-y-3">
-            <h3 className="font-heading text-lg font-bold text-foreground mb-3">Contact</h3>
-            <p className="text-sm text-foreground font-semibold">Jennifer C. Lusk</p>
-            <p className="text-xs text-muted-foreground">The Title Specialist</p>
+            <div className="absolute inset-0 rounded-xl pointer-events-none" style={{
+              background: "linear-gradient(135deg, rgba(14, 165, 233, 0.05) 0%, transparent 50%, rgba(14, 165, 233, 0.05) 100%)",
+            }} />
+            <h3 className="font-heading text-lg font-bold text-foreground text-center relative z-10">Contact</h3>
+            <p className="text-sm text-foreground font-semibold text-center relative z-10">Jennifer C. Lusk</p>
+            <p className="text-xs text-muted-foreground text-center relative z-10">The Title Specialist</p>
 
             <a
               href={contactEmailHref}
               onClick={(event) => handleExternalProtocolClick(event, contactEmailHref)}
               target="_top"
               rel="noopener noreferrer"
-              className="flex w-full items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-3 text-left text-sm text-primary transition-colors hover:bg-secondary/80 active:opacity-70"
+              className="flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-secondary px-4 py-3 text-sm text-primary transition-colors hover:bg-secondary/80 active:opacity-70 relative z-10"
               aria-label={`Email ${titleServicesContact.email}`}
             >
               <Mail className="h-4 w-4 shrink-0" />
@@ -140,12 +88,70 @@ const TitleServicesPage = () => {
               onClick={(event) => handleExternalProtocolClick(event, titleServicesContact.phoneHref)}
               target="_top"
               rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:opacity-70"
+              className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 active:opacity-70 relative z-10"
               aria-label={`Call ${titleServicesContact.phoneDisplay}`}
             >
               <Phone className="h-4 w-4" /> {titleServicesContact.phoneDisplay}
             </a>
-          </div>
+          </motion.div>
+
+          {/* Services */}
+          {services.map((svc, i) => (
+            <motion.div
+              key={svc.name}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.1, duration: 0.4 }}
+              className="rounded-xl border border-border bg-card p-5 shadow-card cursor-pointer hover:border-primary/40 transition-colors"
+              onClick={() => setSelectedService(svc.name)}
+            >
+              <div className="flex flex-col items-center text-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
+                  <FileText className="h-5 w-5 text-badge-broker" />
+                </div>
+                <div>
+                  <h3 className="font-heading text-lg font-bold text-foreground">{svc.name}</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">{svc.desc}</p>
+                </div>
+                <span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-bold text-primary">
+                  {svc.price}
+                </span>
+              </div>
+            </motion.div>
+          ))}
+
+          {/* Other Title Service Providers — moved to bottom, no arrow */}
+          <Link
+            to="/title-services/providers"
+            className="group mt-6 block rounded-xl border border-border bg-card p-6 shadow-card transition-colors hover:border-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="Open other title service providers"
+          >
+            <div className="mb-4 text-center">
+              <h3 className="font-heading text-lg font-bold text-foreground flex items-center justify-center gap-2">
+                <Building2 className="h-5 w-5 text-primary" />
+                Other Title Service Providers
+              </h3>
+              <p className="mt-1 text-xs text-muted-foreground">Tap anywhere on this card to open the full alphabetical company list.</p>
+            </div>
+
+            {loading ? (
+              <p className="text-xs text-muted-foreground text-center">Loading registered title service providers...</p>
+            ) : titleProviders.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center">No other title service providers registered yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {titleProviders.slice(0, 3).map((provider) => (
+                  <div key={provider.id} className="flex items-center justify-between rounded-lg bg-secondary p-3">
+                    <div className="text-center flex-1">
+                      <p className="text-sm font-semibold text-foreground">{provider.name}</p>
+                      <p className="text-xs text-muted-foreground">{formatBusinessAddress(provider)}</p>
+                    </div>
+                    <span className="text-xs text-muted-foreground">Listed</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Link>
         </div>
       </div>
 
@@ -174,7 +180,7 @@ const TitleServicesPage = () => {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              <p className="text-xs text-muted-foreground mb-4">
+              <p className="text-xs text-muted-foreground mb-4 text-center">
                 Fill out the form below and we'll send your request to Associates Networking Team.
               </p>
               <div className="space-y-3">
@@ -221,6 +227,13 @@ const TitleServicesPage = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <style>{`
+        @keyframes glowPulse {
+          0% { box-shadow: 0 0 20px rgba(14, 165, 233, 0.3), 0 0 40px rgba(14, 165, 233, 0.15), 0 0 60px rgba(14, 165, 233, 0.08); }
+          100% { box-shadow: 0 0 30px rgba(14, 165, 233, 0.5), 0 0 60px rgba(14, 165, 233, 0.25), 0 0 80px rgba(14, 165, 233, 0.12); }
+        }
+      `}</style>
 
       <Footer />
     </div>
