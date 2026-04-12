@@ -345,6 +345,31 @@ const ProfilePage = () => {
             </div>
           </div>
 
+          {/* Search Radius Setting */}
+          <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+            <h3 className="font-heading text-lg font-bold text-foreground text-center mb-4">Search Preferences</h3>
+            <div className="flex flex-col items-center gap-3">
+              <label className="text-sm text-muted-foreground">Default search radius: <span className="text-foreground font-semibold">{searchRadius} miles</span></label>
+              <input
+                type="range"
+                min={10}
+                max={500}
+                step={10}
+                value={searchRadius}
+                onChange={(e) => setSearchRadius(Number(e.target.value))}
+                className="w-full max-w-xs accent-primary"
+              />
+              <div className="flex justify-between w-full max-w-xs text-[10px] text-muted-foreground">
+                <span>10 mi</span>
+                <span>250 mi</span>
+                <span>500 mi</span>
+              </div>
+              <button onClick={handleSaveRadius} disabled={savingRadius} className="rounded-lg bg-gradient-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                {savingRadius ? "Saving..." : "Save Radius"}
+              </button>
+            </div>
+          </div>
+
           <div className="flex justify-center gap-3">
             <button className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground">
               <Shield className="h-4 w-4" /> Security Settings
