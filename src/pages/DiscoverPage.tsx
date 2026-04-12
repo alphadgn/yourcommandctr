@@ -287,6 +287,8 @@ const DiscoverPage = () => {
     return () => { map.remove(); mapInstanceRef.current = null; };
   }, []);
 
+  const initialFitDoneRef = useRef(false);
+
   useEffect(() => {
     if (!markersRef.current || !mapInstanceRef.current) return;
     markersRef.current.clearLayers();
@@ -362,9 +364,11 @@ const DiscoverPage = () => {
       marker.bindPopup(popup, { className: "dark-popup" }).addTo(markersRef.current!);
     });
 
-    if (withCoords.length > 0) {
+    // Only fit bounds on first load, not on filter toggles
+    if (!initialFitDoneRef.current && withCoords.length > 0) {
       const bounds = L.latLngBounds(withCoords.map((b) => [b.location_lat!, b.location_lng!] as [number, number]));
       mapInstanceRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
+      initialFitDoneRef.current = true;
     }
   }, [filtered]);
 
