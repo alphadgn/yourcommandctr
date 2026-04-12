@@ -317,6 +317,8 @@ const DiscoverPage = () => {
     toast.success(newVal ? "Business now visible on map" : "Business hidden from map");
   };
 
+  const updateClusters = useRef<() => void>();
+
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
     const map = L.map(mapRef.current, { center: [39.8283, -98.5795], zoom: 4, zoomControl: false });
@@ -325,32 +327,25 @@ const DiscoverPage = () => {
       maxZoom: 19,
     }).addTo(map);
     L.control.zoom({ position: "topright" }).addTo(map);
-    markersRef.current = L.markerClusterGroup({
-      maxClusterRadius: 40,
-      spiderfyOnMaxZoom: true,
-      showCoverageOnHover: false,
-      zoomToBoundsOnClick: true,
-      iconCreateFunction: (cluster) => {
-        const count = cluster.getChildCount();
-        return L.divIcon({
-          html: `<div style="background:#0EA5E9;color:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid #0F172A;box-shadow:0 0 10px rgba(14,165,233,0.5);">${count}</div>`,
-          className: '',
-          iconSize: L.point(36, 36),
-        });
-      },
-    }).addTo(map);
+    displayLayerRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
+
+    map.on('zoomend moveend', () => {
+      updateClusters.current?.();
+    });
+
     return () => { map.remove(); mapInstanceRef.current = null; };
   }, []);
 
   const initialFitDoneRef = useRef(false);
 
   useEffect(() => {
-    if (!markersRef.current || !mapInstanceRef.current) return;
-    markersRef.current.clearLayers();
+    if (!displayLayerRef.current || !mapInstanceRef.current) return;
+    const map = mapInstanceRef.current;
     const withCoords = filtered.filter((b) => b.location_lat && b.location_lng);
 
-    withCoords.forEach((biz) => {
+    // Build markers for all filtered businesses
+    const markers: L.Marker[] = withCoords.map((biz) => {
       const dotColor = getStatusColor(biz);
       const icon = L.divIcon({
         className: "",
@@ -415,8 +410,52 @@ const DiscoverPage = () => {
         popup.appendChild(premium);
       }
 
-      marker.bindPopup(popup, { className: "dark-popup" }).addTo(markersRef.current!);
+      marker.bindPopup(popup, { className: "dark-popup" });
+      return marker;
     });
+
+    allMarkersRef.current = markers;
+
+    // Custom clustering: grid-based with 10/11 threshold
+    const renderClusters = () => {
+      const layer = displayLayerRef.current!;
+      layer.clearLayers();
+      const zoom = map.getZoom();
+      const gridSize = 60; // pixels
+      const grid: Record<string, L.Marker[]> = {};
+
+      markers.forEach((m) => {
+        const point = map.project(m.getLatLng(), zoom);
+        const key = `${Math.floor(point.x / gridSize)}_${Math.floor(point.y / gridSize)}`;
+        if (!grid[key]) grid[key] = [];
+        grid[key].push(m);
+      });
+
+      Object.values(grid).forEach((group) => {
+        if (group.length <= 10) {
+          // Show individual markers
+          group.forEach((m) => m.addTo(layer));
+        } else {
+          // Show cluster icon at group center
+          const bounds = L.latLngBounds(group.map((m) => m.getLatLng()));
+          const center = bounds.getCenter();
+          const count = group.length;
+          const clusterIcon = L.divIcon({
+            html: `<div style="background:#0EA5E9;color:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid #0F172A;box-shadow:0 0 10px rgba(14,165,233,0.5);">${count}</div>`,
+            className: '',
+            iconSize: L.point(36, 36),
+          });
+          const clusterMarker = L.marker(center, { icon: clusterIcon });
+          clusterMarker.on('click', () => {
+            map.fitBounds(bounds, { padding: [40, 40] });
+          });
+          clusterMarker.addTo(layer);
+        }
+      });
+    };
+
+    updateClusters.current = renderClusters;
+    renderClusters();
 
     // Only fit bounds on first load, not on filter toggles
     if (!initialFitDoneRef.current && withCoords.length > 0) {
