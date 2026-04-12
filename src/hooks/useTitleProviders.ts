@@ -16,7 +16,7 @@ export const useTitleProviders = () => {
       const { data, error } = await supabase
         .from("businesses")
         .select("id, name, phone, street_address, city, state")
-        .in("type", ["title_service", "title_company"])
+        .eq("type", "title_service")
         .order("name", { ascending: true });
 
       if (!active) return;

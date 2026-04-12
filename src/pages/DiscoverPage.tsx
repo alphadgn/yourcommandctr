@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Search, Filter, Plus, MapPin, X, Info, Shield, FileText, Building2, Wrench, Truck, Star, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Filter, Plus, MapPin, X, Info, Shield, FileText, Wrench, Truck, Star, ChevronDown, ChevronUp, Package, Recycle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -130,17 +130,27 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress,
 
 
 const serviceFilters = [
-  { key: "insurance_provider", label: "Insurance", icon: Shield },
-  { key: "title_service", label: "Title Services", icon: FileText },
-  { key: "title_company", label: "Title Providers", icon: Building2 },
-  { key: "repair", label: "Repair Shops", icon: Wrench },
+  { key: "title_service", label: "Title Svc", icon: FileText },
   { key: "tow", label: "Towing", icon: Truck },
+  { key: "repair", label: "Repair Shops", icon: Wrench },
+  { key: "insurance_provider", label: "Insurance Co", icon: Shield },
+  { key: "auto_parts_new", label: "Auto Parts (N)", icon: Package },
+  { key: "auto_parts_used", label: "Auto Parts (U)", icon: Recycle },
 ] as const;
 
 type ServiceFilter = (typeof serviceFilters)[number]["key"];
 
 const defaultActiveFilters: ServiceFilter[] = serviceFilters.map((filter) => filter.key);
 const requestedServiceTypes = new Set<ServiceFilter>(defaultActiveFilters);
+
+// Haversine distance in miles
+const haversineDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+  const R = 3958.8;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
 
 const is24Hour = (biz: Business): boolean => {
   const openDays = biz.open_days || [];
@@ -176,7 +186,7 @@ const formatAddress = (biz: Business) => {
 };
 
 const DiscoverPage = () => {
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const isAdmin = role === "admin";
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [reviewStats, setReviewStats] = useState<Record<string, { avg: number; count: number }>>({});
@@ -184,9 +194,27 @@ const DiscoverPage = () => {
   const [search, setSearch] = useState("");
   const [showLegend, setShowLegend] = useState(true);
   const [activeFilters, setActiveFilters] = useState<ServiceFilter[]>(defaultActiveFilters);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [searchRadius, setSearchRadius] = useState(100);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
+
+  // Get user location
+  useEffect(() => {
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {} // silently fail
+    );
+  }, []);
+
+  // Load user's search radius preference
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("search_radius_miles").eq("user_id", user.id).single().then(({ data }) => {
+      if (data?.search_radius_miles) setSearchRadius(data.search_radius_miles);
+    });
+  }, [user]);
 
   useEffect(() => {
     const fetchBusinesses = async () => {
@@ -211,6 +239,11 @@ const DiscoverPage = () => {
   const filtered = businesses.filter((b) => {
     const matchesSearch = b.name.toLowerCase().includes(search.toLowerCase()) || b.type.toLowerCase().includes(search.toLowerCase());
     if (!matchesSearch) return false;
+    // Distance filter: if user location is available, only show within radius
+    if (userLocation && b.location_lat && b.location_lng) {
+      const dist = haversineDistance(userLocation.lat, userLocation.lng, b.location_lat, b.location_lng);
+      if (dist > searchRadius) return false;
+    }
     if (!requestedServiceTypes.has(b.type as ServiceFilter)) return true;
     return activeFilters.includes(b.type as ServiceFilter);
   });
@@ -361,7 +394,7 @@ const DiscoverPage = () => {
                 : "bg-secondary text-muted-foreground hover:text-foreground"
             }`}
           >
-            All Services
+            All Svc
           </button>
           {serviceFilters.map((filter) => {
             const Icon = filter.icon;

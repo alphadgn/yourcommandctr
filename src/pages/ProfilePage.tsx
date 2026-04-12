@@ -46,6 +46,8 @@ const ProfilePage = () => {
   const [editingDetails, setEditingDetails] = useState(false);
   const [editPhone, setEditPhone] = useState("");
   const [savingDetails, setSavingDetails] = useState(false);
+  const [searchRadius, setSearchRadius] = useState(100);
+  const [savingRadius, setSavingRadius] = useState(false);
 
   const isAdmin = role === "admin";
 
@@ -67,6 +69,22 @@ const ProfilePage = () => {
     if (profile?.name) setEditName(profile.name);
     if (profile?.phone) setEditPhone(profile.phone);
   }, [profile]);
+
+  // Load search radius
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("search_radius_miles").eq("user_id", user.id).single().then(({ data }) => {
+      if (data?.search_radius_miles) setSearchRadius(data.search_radius_miles);
+    });
+  }, [user]);
+
+  const handleSaveRadius = async () => {
+    if (!user) return;
+    setSavingRadius(true);
+    const { error } = await supabase.from("profiles").update({ search_radius_miles: searchRadius }).eq("user_id", user.id);
+    setSavingRadius(false);
+    if (error) { toast.error(error.message); } else { toast.success("Search radius updated"); }
+  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -324,6 +342,31 @@ const ProfilePage = () => {
                   </button>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Search Radius Setting */}
+          <div className="rounded-xl border border-border bg-card p-6 shadow-card">
+            <h3 className="font-heading text-lg font-bold text-foreground text-center mb-4">Search Preferences</h3>
+            <div className="flex flex-col items-center gap-3">
+              <label className="text-sm text-muted-foreground">Default search radius: <span className="text-foreground font-semibold">{searchRadius} miles</span></label>
+              <input
+                type="range"
+                min={10}
+                max={500}
+                step={10}
+                value={searchRadius}
+                onChange={(e) => setSearchRadius(Number(e.target.value))}
+                className="w-full max-w-xs accent-primary"
+              />
+              <div className="flex justify-between w-full max-w-xs text-[10px] text-muted-foreground">
+                <span>10 mi</span>
+                <span>250 mi</span>
+                <span>500 mi</span>
+              </div>
+              <button onClick={handleSaveRadius} disabled={savingRadius} className="rounded-lg bg-gradient-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
+                {savingRadius ? "Saving..." : "Save Radius"}
+              </button>
             </div>
           </div>
 
