@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { Search, Filter, Plus, MapPin, X, Info, Shield, FileText, Building2, Wrench, Truck, Star, ChevronDown, ChevronUp } from "lucide-react";
+import { Search, Filter, Plus, MapPin, X, Info, Shield, FileText, Wrench, Truck, Star, ChevronDown, ChevronUp, Package, Recycle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -130,17 +130,27 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress,
 
 
 const serviceFilters = [
-  { key: "insurance_provider", label: "Insurance", icon: Shield },
-  { key: "title_service", label: "Title Services", icon: FileText },
-  { key: "title_company", label: "Title Providers", icon: Building2 },
-  { key: "repair", label: "Repair Shops", icon: Wrench },
+  { key: "title_service", label: "Title Svc", icon: FileText },
   { key: "tow", label: "Towing", icon: Truck },
+  { key: "repair", label: "Repair Shops", icon: Wrench },
+  { key: "insurance_provider", label: "Insurance Co", icon: Shield },
+  { key: "auto_parts_new", label: "Auto Parts (N)", icon: Package },
+  { key: "auto_parts_used", label: "Auto Parts (U)", icon: Recycle },
 ] as const;
 
 type ServiceFilter = (typeof serviceFilters)[number]["key"];
 
 const defaultActiveFilters: ServiceFilter[] = serviceFilters.map((filter) => filter.key);
 const requestedServiceTypes = new Set<ServiceFilter>(defaultActiveFilters);
+
+// Haversine distance in miles
+const haversineDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+  const R = 3958.8;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
 
 const is24Hour = (biz: Business): boolean => {
   const openDays = biz.open_days || [];
