@@ -68,7 +68,7 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress,
               </div>
             )}
           </div>
-          <p className="text-xs text-muted-foreground capitalize">{biz.type.replace(/_/g, " ")}</p>
+          <p className="text-xs text-muted-foreground">{getBusinessTypeLabel(biz.type)}</p>
           {address && (
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               <MapPin className="h-3 w-3 shrink-0" /> {address}
@@ -141,7 +141,32 @@ const serviceFilters = [
 type ServiceFilter = (typeof serviceFilters)[number]["key"];
 
 const defaultActiveFilters: ServiceFilter[] = serviceFilters.map((filter) => filter.key);
-const requestedServiceTypes = new Set<ServiceFilter>(defaultActiveFilters);
+
+const serviceFilterLabels: Record<ServiceFilter, string> = Object.fromEntries(
+  serviceFilters.map((filter) => [filter.key, filter.label]),
+) as Record<ServiceFilter, string>;
+
+const serviceTypeAliases: Record<ServiceFilter, string[]> = {
+  title_service: ["title_service"],
+  tow: ["tow", "towing_service"],
+  repair: ["repair", "repair_shop"],
+  insurance_provider: ["insurance_provider"],
+  auto_parts_new: ["auto_parts_new", "parts_store"],
+  auto_parts_used: ["auto_parts_used"],
+};
+
+const serviceTypeToFilter = new Map<string, ServiceFilter>(
+  Object.entries(serviceTypeAliases).flatMap(([filter, aliases]) =>
+    aliases.map((alias) => [alias, filter as ServiceFilter] as const),
+  ),
+);
+
+const normalizeBusinessType = (type: string): ServiceFilter | null => serviceTypeToFilter.get(type) ?? null;
+
+const getBusinessTypeLabel = (type: string) => {
+  const normalizedType = normalizeBusinessType(type);
+  return normalizedType ? serviceFilterLabels[normalizedType] : type.replace(/_/g, " " );
+};
 
 // Haversine distance in miles
 const haversineDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -236,16 +261,28 @@ const DiscoverPage = () => {
     fetchBusinesses();
   }, []);
 
-  const filtered = businesses.filter((b) => {
-    const matchesSearch = b.name.toLowerCase().includes(search.toLowerCase()) || b.type.toLowerCase().includes(search.toLowerCase());
+  const discoverableBusinesses = businesses.filter((b) => normalizeBusinessType(b.type) !== null);
+
+  const searchScopedBusinesses = discoverableBusinesses.filter((b) => {
+    const searchQuery = search.toLowerCase();
+    const matchesSearch =
+      b.name.toLowerCase().includes(searchQuery) ||
+      b.type.toLowerCase().includes(searchQuery) ||
+      getBusinessTypeLabel(b.type).toLowerCase().includes(searchQuery);
+
     if (!matchesSearch) return false;
-    // Distance filter: if user location is available, only show within radius
+
     if (userLocation && b.location_lat && b.location_lng) {
       const dist = haversineDistance(userLocation.lat, userLocation.lng, b.location_lat, b.location_lng);
       if (dist > searchRadius) return false;
     }
-    if (!requestedServiceTypes.has(b.type as ServiceFilter)) return true;
-    return activeFilters.includes(b.type as ServiceFilter);
+
+    return true;
+  });
+
+  const filtered = searchScopedBusinesses.filter((b) => {
+    const normalizedType = normalizeBusinessType(b.type);
+    return normalizedType ? activeFilters.includes(normalizedType) : false;
   });
 
   const toggleFilter = (filter: ServiceFilter) => {
@@ -270,7 +307,7 @@ const DiscoverPage = () => {
     const newVal = !biz.subscription_active;
     const { error } = await supabase.from("businesses").update({ subscription_active: newVal }).eq("id", bizId);
     if (error) { toast.error(error.message); return; }
-    setBusinesses((prev) => prev.map((b) => b.id === bizId ? { ...b, subscription_active: newVal, visible_on_map: newVal || b.type === "parts_store" } : b));
+    setBusinesses((prev) => prev.map((b) => b.id === bizId ? { ...b, subscription_active: newVal, visible_on_map: newVal || ["parts_store", "auto_parts_new", "auto_parts_used", "insurance_provider"].includes(b.type) } : b));
     toast.success(newVal ? "Business now visible on map" : "Business hidden from map");
   };
 
@@ -304,11 +341,9 @@ const DiscoverPage = () => {
       });
       const marker = L.marker([biz.location_lat!, biz.location_lng!], { icon });
 
-      if (biz.subscription_active || requestedServiceTypes.has(biz.type as ServiceFilter)) {
-        marker.bindTooltip(biz.name, {
-          permanent: true, direction: "top", offset: [0, -10], className: "dark-tooltip",
-        });
-      }
+      marker.bindTooltip(biz.name, {
+        permanent: true, direction: "top", offset: [0, -10], className: "dark-tooltip",
+      });
 
       const address = formatAddress(biz);
       const popup = document.createElement("div");
@@ -323,7 +358,7 @@ const DiscoverPage = () => {
       const type = document.createElement("span");
       type.style.textTransform = "capitalize";
       type.style.fontSize = "12px";
-      type.textContent = biz.type.replace(/_/g, " ");
+      type.textContent = getBusinessTypeLabel(biz.type);
       popup.appendChild(type);
 
       if (address) {
@@ -403,7 +438,7 @@ const DiscoverPage = () => {
           {serviceFilters.map((filter) => {
             const Icon = filter.icon;
             const isActive = activeFilters.includes(filter.key);
-            const count = businesses.filter((business) => business.type === filter.key).length;
+            const count = searchScopedBusinesses.filter((business) => normalizeBusinessType(business.type) === filter.key).length;
 
             return (
               <button
