@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { usePlaidLink } from "react-plaid-link";
 import { Car, Clock, Gavel, Users, Zap, Play, Plus, X, Camera, Image, Wallet, AlertTriangle, Ban } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
