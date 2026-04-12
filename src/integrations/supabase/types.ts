@@ -243,6 +243,39 @@ export type Database = {
         }
         Relationships: []
       }
+      plaid_connections: {
+        Row: {
+          access_token: string
+          available_balance: number
+          created_at: string
+          id: string
+          item_id: string
+          last_balance_check: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          access_token: string
+          available_balance?: number
+          created_at?: string
+          id?: string
+          item_id: string
+          last_balance_check?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          access_token?: string
+          available_balance?: number
+          created_at?: string
+          id?: string
+          item_id?: string
+          last_balance_check?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
