@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Car, Clock, Gavel, Users, Zap, Play, Plus, X, Camera, Image } from "lucide-react";
+import { Car, Clock, Gavel, Users, Zap, Play, Plus, X, Camera, Image, Wallet, AlertTriangle, Ban } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,6 +22,12 @@ const AuctionsPage = () => {
   const [selectedAuction, setSelectedAuction] = useState(mockAuctions[0]);
   const [showHostModal, setShowHostModal] = useState(false);
   const [canHost, setCanHost] = useState(false);
+  const [bidAmount, setBidAmount] = useState("");
+  const [placing, setPlacing] = useState(false);
+  const [bankConnected, setBankConnected] = useState(false);
+  const [bankBalance, setBankBalance] = useState<number | null>(null);
+  const [isBlacklisted, setIsBlacklisted] = useState(false);
+  const [connectingBank, setConnectingBank] = useState(false);
   const [hostForm, setHostForm] = useState({
     title: "",
     description: "",
@@ -33,18 +39,96 @@ const AuctionsPage = () => {
 
   useEffect(() => {
     if (!user) return;
-    if (isAdmin) { setCanHost(true); return; }
+    if (isAdmin) { setCanHost(true); }
     const check = async () => {
-      const { data } = await supabase
-        .from("businesses")
-        .select("id")
-        .eq("owner_id", user.id)
-        .eq("subscription_active", true)
+      if (!isAdmin) {
+        const { data } = await supabase
+          .from("businesses")
+          .select("id")
+          .eq("owner_id", user.id)
+          .eq("subscription_active", true)
+          .limit(1);
+        setCanHost((data && data.length > 0) || false);
+      }
+
+      // Check bank connection
+      const { data: plaidConn } = await supabase
+        .from("plaid_connections")
+        .select("available_balance")
+        .eq("user_id", user.id)
         .limit(1);
-      setCanHost((data && data.length > 0) || false);
+      if (plaidConn && plaidConn.length > 0) {
+        setBankConnected(true);
+        setBankBalance(Number(plaidConn[0].available_balance));
+      }
+
+      // Check blacklist status
+      const { data: blacklist } = await supabase
+        .from("blacklisted_bidders")
+        .select("id")
+        .eq("user_id", user.id)
+        .is("reinstated_at", null)
+        .limit(1);
+      setIsBlacklisted((blacklist && blacklist.length > 0) || false);
     };
     check();
   }, [user, isAdmin]);
+
+  const connectBank = async () => {
+    if (!user) { toast.error("Please sign in first"); return; }
+    setConnectingBank(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("plaid-link-token");
+      if (error) throw error;
+
+      // In production, you'd use Plaid Link SDK here
+      // For now, show a message about the integration
+      toast.info("Bank connection initiated. In production, Plaid Link will open to connect your bank account securely.");
+
+      // For sandbox testing, simulate with exchange
+      // This would normally be handled by Plaid Link's onSuccess callback
+      toast.success("To complete bank connection, Plaid Link integration is required in the frontend. The backend is ready.");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to connect bank");
+    }
+    setConnectingBank(false);
+  };
+
+  const handlePlaceBid = async () => {
+    if (!user) { toast.error("Please sign in to bid"); return; }
+    const amount = parseFloat(bidAmount);
+    if (!amount || amount <= 0) { toast.error("Enter a valid bid amount"); return; }
+    if (amount <= selectedAuction.price) { toast.error("Bid must be higher than current price"); return; }
+
+    setPlacing(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("verify-bid", {
+        body: { bid_amount: amount, vehicle_id: "demo-vehicle-id" },
+      });
+
+      if (error) throw error;
+      if (data?.error) {
+        if (data.blacklisted) {
+          setIsBlacklisted(true);
+          toast.error(data.error);
+        } else if (data.needs_bank) {
+          toast.error(data.error);
+        } else if (data.insufficient_funds) {
+          toast.error(data.error);
+          setBankBalance(data.balance);
+        } else {
+          toast.error(data.error);
+        }
+      } else {
+        toast.success("Bid placed successfully!");
+        setBidAmount("");
+        if (data.balance !== undefined) setBankBalance(data.balance);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to place bid");
+    }
+    setPlacing(false);
+  };
 
   const filtered = filter === "all" ? mockAuctions : mockAuctions.filter((a) => a.status === filter);
 
@@ -78,6 +162,40 @@ const AuctionsPage = () => {
             </button>
           )}
         </div>
+
+        {/* Bank Connection & Blacklist Status */}
+        {user && (
+          <div className="mb-4 space-y-2">
+            {isBlacklisted && (
+              <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3">
+                <Ban className="h-4 w-4 text-destructive shrink-0" />
+                <p className="text-xs text-destructive font-medium">
+                  Your account is blacklisted from bidding. Contact the administrator for review.
+                </p>
+              </div>
+            )}
+            {!bankConnected && !isBlacklisted && (
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/10 px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
+                  <p className="text-xs text-accent font-medium">Connect your bank account to place bids</p>
+                </div>
+                <button onClick={connectBank} disabled={connectingBank}
+                  className="flex items-center gap-1.5 rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50 shrink-0">
+                  <Wallet className="h-3 w-3" /> {connectingBank ? "Connecting..." : "Connect Bank"}
+                </button>
+              </div>
+            )}
+            {bankConnected && !isBlacklisted && (
+              <div className="flex items-center gap-2 rounded-lg border border-badge-customer/30 bg-badge-customer/10 px-4 py-2">
+                <Wallet className="h-4 w-4 text-badge-customer shrink-0" />
+                <p className="text-xs text-badge-customer font-medium">
+                  Bank connected • Available: ${bankBalance?.toLocaleString() ?? "—"}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Filters */}
         <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
@@ -141,15 +259,31 @@ const AuctionsPage = () => {
                   </div>
                 </div>
                 {selectedAuction.status === "live" && (
-                  <div className="mt-4 flex gap-2">
-                    <input
-                      type="number"
-                      placeholder="Enter bid amount..."
-                      className="flex-1 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
-                    />
-                    <button className="rounded-lg bg-gradient-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                      Place Bid
-                    </button>
+                  <div className="mt-4">
+                    {!user ? (
+                      <p className="text-xs text-muted-foreground text-center py-2">Sign in to place a bid</p>
+                    ) : isBlacklisted ? (
+                      <p className="text-xs text-destructive text-center py-2">Your account is blacklisted from bidding</p>
+                    ) : !bankConnected ? (
+                      <p className="text-xs text-accent text-center py-2">Connect your bank account to bid</p>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          type="number"
+                          value={bidAmount}
+                          onChange={(e) => setBidAmount(e.target.value)}
+                          placeholder={`Min $${(selectedAuction.price + 100).toLocaleString()}`}
+                          className="flex-1 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                        />
+                        <button
+                          onClick={handlePlaceBid}
+                          disabled={placing}
+                          className="rounded-lg bg-gradient-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
+                        >
+                          {placing ? "Verifying..." : "Place Bid"}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
