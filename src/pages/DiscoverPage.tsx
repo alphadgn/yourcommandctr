@@ -226,7 +226,8 @@ const DiscoverPage = () => {
   const [searchRadius, setSearchRadius] = useState(100);
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
-  const markersRef = useRef<L.MarkerClusterGroup | null>(null);
+  const displayLayerRef = useRef<L.LayerGroup | null>(null);
+  const allMarkersRef = useRef<L.Marker[]>([]);
 
   // Get user location
   useEffect(() => {
