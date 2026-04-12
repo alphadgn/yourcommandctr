@@ -29,6 +29,8 @@ const AuctionsPage = () => {
   const [bankBalance, setBankBalance] = useState<number | null>(null);
   const [isBlacklisted, setIsBlacklisted] = useState(false);
   const [connectingBank, setConnectingBank] = useState(false);
+  const [linkToken, setLinkToken] = useState<string | null>(null);
+  const [connectingBank, setConnectingBank] = useState(false);
   const [hostForm, setHostForm] = useState({
     title: "",
     description: "",
