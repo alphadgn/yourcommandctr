@@ -394,7 +394,7 @@ const DiscoverPage = () => {
                 : "bg-secondary text-muted-foreground hover:text-foreground"
             }`}
           >
-            All Services
+            All Svc
           </button>
           {serviceFilters.map((filter) => {
             const Icon = filter.icon;

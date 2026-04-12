@@ -46,6 +46,8 @@ const ProfilePage = () => {
   const [editingDetails, setEditingDetails] = useState(false);
   const [editPhone, setEditPhone] = useState("");
   const [savingDetails, setSavingDetails] = useState(false);
+  const [searchRadius, setSearchRadius] = useState(100);
+  const [savingRadius, setSavingRadius] = useState(false);
 
   const isAdmin = role === "admin";
 
@@ -67,6 +69,22 @@ const ProfilePage = () => {
     if (profile?.name) setEditName(profile.name);
     if (profile?.phone) setEditPhone(profile.phone);
   }, [profile]);
+
+  // Load search radius
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("search_radius_miles").eq("user_id", user.id).single().then(({ data }) => {
+      if (data?.search_radius_miles) setSearchRadius(data.search_radius_miles);
+    });
+  }, [user]);
+
+  const handleSaveRadius = async () => {
+    if (!user) return;
+    setSavingRadius(true);
+    const { error } = await supabase.from("profiles").update({ search_radius_miles: searchRadius }).eq("user_id", user.id);
+    setSavingRadius(false);
+    if (error) { toast.error(error.message); } else { toast.success("Search radius updated"); }
+  };
 
   const handleSignOut = async () => {
     await signOut();
