@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { usePlaidLink } from "react-plaid-link";
 import { Car, Clock, Gavel, Users, Zap, Play, Plus, X, Camera, Image, Wallet, AlertTriangle, Ban } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
@@ -28,6 +29,7 @@ const AuctionsPage = () => {
   const [bankBalance, setBankBalance] = useState<number | null>(null);
   const [isBlacklisted, setIsBlacklisted] = useState(false);
   const [connectingBank, setConnectingBank] = useState(false);
+  const [linkToken, setLinkToken] = useState<string | null>(null);
   const [hostForm, setHostForm] = useState({
     title: "",
     description: "",
@@ -80,19 +82,44 @@ const AuctionsPage = () => {
     try {
       const { data, error } = await supabase.functions.invoke("plaid-link-token");
       if (error) throw error;
-
-      // In production, you'd use Plaid Link SDK here
-      // For now, show a message about the integration
-      toast.info("Bank connection initiated. In production, Plaid Link will open to connect your bank account securely.");
-
-      // For sandbox testing, simulate with exchange
-      // This would normally be handled by Plaid Link's onSuccess callback
-      toast.success("To complete bank connection, Plaid Link integration is required in the frontend. The backend is ready.");
+      if (data?.link_token) {
+        setLinkToken(data.link_token);
+      } else {
+        throw new Error("No link token received");
+      }
     } catch (err: any) {
-      toast.error(err.message || "Failed to connect bank");
+      toast.error(err.message || "Failed to initialize bank connection");
     }
     setConnectingBank(false);
   };
+
+  const onPlaidSuccess = useCallback(async (publicToken: string, metadata: any) => {
+    try {
+      const { data, error } = await supabase.functions.invoke("plaid-exchange-token", {
+        body: { public_token: publicToken },
+      });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      setBankConnected(true);
+      setBankBalance(data.balance ?? null);
+      setLinkToken(null);
+      toast.success("Bank account connected successfully!");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to connect bank account");
+    }
+  }, []);
+
+  const { open: openPlaidLink, ready: plaidReady } = usePlaidLink({
+    token: linkToken,
+    onSuccess: onPlaidSuccess,
+    onExit: () => setLinkToken(null),
+  });
+
+  useEffect(() => {
+    if (linkToken && plaidReady) {
+      openPlaidLink();
+    }
+  }, [linkToken, plaidReady, openPlaidLink]);
 
   const handlePlaceBid = async () => {
     if (!user) { toast.error("Please sign in to bid"); return; }

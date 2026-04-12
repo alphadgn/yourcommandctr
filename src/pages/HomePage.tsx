@@ -3,8 +3,19 @@ import { Car, Gavel, Map, MessageSquare, ArrowRight, TrendingUp, Users, Zap, Fil
 import { Link } from "react-router-dom";
 import { StatCard } from "@/components/shared/StatCard";
 import Footer from "@/components/layout/Footer";
+import { useAuth } from "@/hooks/useAuth";
 
 const HomePage = () => {
+  const { user } = useAuth();
+  const isAuthenticated = !!user;
+
+  const quickActions = [
+    { to: "/title-services", icon: FileText, title: "Title Services", desc: "Vehicle title processing & transfers", color: "text-badge-broker" },
+    { to: "/discover", icon: Map, title: "Find Services", desc: "Dealers, brokers & more near you", color: "text-accent" },
+    { to: "/auctions", icon: Gavel, title: "Join Auction", desc: "Bid on live vehicle auctions", color: "text-primary" },
+    ...(isAuthenticated ? [{ to: "/messages", icon: MessageSquare, title: "Messages", desc: "Chat with the community", color: "text-badge-customer" }] : []),
+  ];
+
   return (
     <div className="bg-gradient-hero min-h-full flex flex-col">
       <div className="flex-1">
@@ -51,14 +62,9 @@ const HomePage = () => {
 
         {/* Quick Actions */}
         <section className="mt-8 px-4 md:px-8">
-          <h2 className="text-xl font-heading font-bold text-foreground">Quick Actions</h2>
+          <h2 className="text-xl font-heading font-bold text-foreground text-center">Quick Actions</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { to: "/title-services", icon: FileText, title: "Title Services", desc: "Vehicle title processing & transfers", color: "text-badge-broker" },
-              { to: "/discover", icon: Map, title: "Find Services", desc: "Dealers, brokers & more near you", color: "text-accent" },
-              { to: "/auctions", icon: Gavel, title: "Join Auction", desc: "Bid on live vehicle auctions", color: "text-primary" },
-              { to: "/messages", icon: MessageSquare, title: "Messages", desc: "Chat with the community", color: "text-badge-customer" },
-            ].map((item) => (
+            {quickActions.map((item) => (
               <Link key={item.title} to={item.to}>
                 <motion.div
                   whileHover={{ scale: 1.02 }}
@@ -114,10 +120,10 @@ const HomePage = () => {
                     {auction.time} left
                   </div>
                 </div>
-                <div className="p-4">
+                <div className="p-4 text-center">
                   <h3 className="font-heading text-base font-bold text-foreground">{auction.title}</h3>
                   <p className="mt-1 text-xs text-muted-foreground">{auction.condition} • {auction.bids} bids</p>
-                  <div className="mt-3 flex items-center justify-between">
+                  <div className="mt-3 flex items-center justify-center gap-4">
                     <span className="font-heading text-lg font-bold text-primary">{auction.price}</span>
                     <button className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
                       Bid Now

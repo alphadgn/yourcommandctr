@@ -4,13 +4,13 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
-  { to: "/", icon: Home, label: "Home" },
-  { to: "/discover", icon: Map, label: "Discover" },
-  { to: "/auctions", icon: Gavel, label: "Auctions" },
-  { to: "/messages", icon: MessageSquare, label: "Messages" },
-  { to: "/notifications", icon: Bell, label: "Notifications" },
-  { to: "/profile", icon: User, label: "Profile" },
-  { to: "/admin", icon: Shield, label: "Admin" },
+  { to: "/", icon: Home, label: "Home", requireAuth: false, adminOnly: false },
+  { to: "/discover", icon: Map, label: "Discover", requireAuth: false, adminOnly: false },
+  { to: "/auctions", icon: Gavel, label: "Auctions", requireAuth: false, adminOnly: false },
+  { to: "/messages", icon: MessageSquare, label: "Messages", requireAuth: true, adminOnly: false },
+  { to: "/notifications", icon: Bell, label: "Notifications", requireAuth: true, adminOnly: false },
+  { to: "/profile", icon: User, label: "Profile", requireAuth: true, adminOnly: false },
+  { to: "/admin", icon: Shield, label: "Admin", requireAuth: true, adminOnly: true },
 ];
 
 interface SidebarProps {
@@ -20,8 +20,15 @@ interface SidebarProps {
 
 export const Sidebar = ({ open, onClose }: SidebarProps) => {
   const location = useLocation();
-  const { role } = useAuth();
+  const { role, user } = useAuth();
   const isAdmin = role === "admin";
+  const isAuthenticated = !!user;
+
+  const visibleItems = navItems.filter((item) => {
+    if (item.adminOnly && !isAdmin) return false;
+    if (item.requireAuth && !isAuthenticated) return false;
+    return true;
+  });
 
   return (
     <>
@@ -47,7 +54,7 @@ export const Sidebar = ({ open, onClose }: SidebarProps) => {
         </div>
 
         <nav className="flex-1 space-y-1 p-3">
-          {navItems.map((item) => {
+          {visibleItems.map((item) => {
             const isActive = location.pathname === item.to || (item.to !== "/" && location.pathname.startsWith(item.to));
             return (
               <NavLink
