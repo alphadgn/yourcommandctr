@@ -55,7 +55,7 @@ const AuctionsPage = () => {
 
       // Check bank connection
       const { data: plaidConn } = await supabase
-        .from("plaid_connections")
+        .from("plaid_connections_safe" as any)
         .select("available_balance")
         .eq("user_id", user.id)
         .limit(1);
