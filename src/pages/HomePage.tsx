@@ -10,8 +10,8 @@ const HomePage = () => {
   const isAuthenticated = !!user;
 
   const quickActions = [
-    { to: "/title-services", icon: FileText, title: "Title Services", desc: "Vehicle title processing & transfers", color: "text-badge-broker" },
     { to: "/discover", icon: Map, title: "Find Services", desc: "Dealers, brokers & more near you", color: "text-accent" },
+    { to: "/title-services", icon: FileText, title: "Title Services", desc: "Vehicle title processing & transfers", color: "text-badge-broker" },
     { to: "/auctions", icon: Gavel, title: "Join Auction", desc: "Bid on live vehicle auctions", color: "text-primary" },
     ...(isAuthenticated ? [{ to: "/messages", icon: MessageSquare, title: "Messages", desc: "Chat with the community", color: "text-badge-customer" }] : []),
   ];
