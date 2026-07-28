@@ -16,6 +16,7 @@ import ProfilePage from "./pages/ProfilePage";
 import AdminPage from "./pages/AdminPage";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import AuthPage from "./pages/AuthPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import TitleServicesPage from "./pages/TitleServicesPage";
 import OtherTitleServicesPage from "./pages/OtherTitleServicesPage";
 import RegisterBusinessPage from "./pages/RegisterBusinessPage";
