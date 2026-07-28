@@ -166,6 +166,29 @@ const AuthPage = () => {
             >
               {submitting ? "Loading..." : isLogin ? "Sign In" : "Create Account"} <ArrowRight className="h-4 w-4" />
             </button>
+
+            {isLogin && showReset && (
+              <div className="rounded-lg border border-border bg-secondary/50 p-3 text-center">
+                {resetSent ? (
+                  <p className="text-xs text-muted-foreground">
+                    Reset email sent. Check your inbox and follow the link.
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-xs text-muted-foreground">Trouble signing in?</p>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      disabled={resetSending}
+                      className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    >
+                      <KeyRound className="h-3 w-3" />
+                      {resetSending ? "Sending..." : "Reset password"}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </form>
 
