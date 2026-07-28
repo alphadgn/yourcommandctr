@@ -4,6 +4,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
+// Read at module load: the client strips the hash once it consumes the recovery
+// tokens, so an error from an expired link is gone by the time we render.
+const initialHash = typeof window !== "undefined" ? window.location.hash : "";
+
 const ResetPasswordPage = () => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -13,19 +17,26 @@ const ResetPasswordPage = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Supabase places recovery info in the URL hash after clicking the email link.
-    const hash = window.location.hash;
-    const params = new URLSearchParams(hash.replace(/^#/, ""));
-    const type = params.get("type");
-    const accessToken = params.get("access_token");
-
-    if (type === "recovery" && accessToken) {
-      setRecoveryMode(true);
-      // Set the session from the recovery token so updateUser works.
-      supabase.auth.setSession({ access_token: accessToken, refresh_token: "" }).catch(() => {
-        toast.error("Invalid or expired recovery link.");
-      });
+    const params = new URLSearchParams(initialHash.replace(/^#/, ""));
+    const linkError = params.get("error_description") || params.get("error");
+    if (linkError) {
+      toast.error(decodeURIComponent(linkError.replace(/\+/g, " ")));
+      return;
     }
+
+    // detectSessionInUrl already exchanged the tokens in the hash for a session
+    // and emitted PASSWORD_RECOVERY — parsing the hash ourselves races that.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
+    });
+
+    // The event can fire before this component mounts. Any active session is
+    // enough to call updateUser, so fall back to checking for one.
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) setRecoveryMode(true);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

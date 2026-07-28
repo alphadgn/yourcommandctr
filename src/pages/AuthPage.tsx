@@ -51,7 +51,8 @@ const AuthPage = () => {
       });
       if (error) throw error;
       setResetSent(true);
-      toast.success("Password reset email sent. Check your inbox.");
+      // Supabase returns success even for unknown addresses, so don't promise delivery.
+      toast.success("If an account exists for that address, a reset link is on its way.");
     } catch (err: any) {
       toast.error(err.message || "Failed to send reset email");
     } finally {
@@ -167,15 +168,15 @@ const AuthPage = () => {
               {submitting ? "Loading..." : isLogin ? "Sign In" : "Create Account"} <ArrowRight className="h-4 w-4" />
             </button>
 
-            {isLogin && showReset && (
+            {isLogin && (
               <div className="rounded-lg border border-border bg-secondary/50 p-3 text-center">
                 {resetSent ? (
                   <p className="text-xs text-muted-foreground">
-                    Reset email sent. Check your inbox and follow the link.
+                    If an account exists for that address, a reset link is on its way.
                   </p>
                 ) : (
                   <>
-                    <p className="text-xs text-muted-foreground">Trouble signing in?</p>
+                    {showReset && <p className="text-xs text-muted-foreground">Trouble signing in?</p>}
                     <button
                       type="button"
                       onClick={handleReset}
@@ -183,7 +184,7 @@ const AuthPage = () => {
                       className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
                     >
                       <KeyRound className="h-3 w-3" />
-                      {resetSending ? "Sending..." : "Reset password"}
+                      {resetSending ? "Sending..." : "Forgot password?"}
                     </button>
                   </>
                 )}
