@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Mail, Lock, Car, ArrowRight, User } from "lucide-react";
+import { Mail, Lock, Car, ArrowRight, User, KeyRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Enums } from "@/integrations/supabase/types";
 
@@ -12,6 +13,9 @@ const AuthPage = () => {
   const [name, setName] = useState("");
   const [role, setRole] = useState<Enums<"app_role">>("customer");
   const [submitting, setSubmitting] = useState(false);
+  const [showReset, setShowReset] = useState(false);
+  const [resetSending, setResetSending] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
 
@@ -29,8 +33,29 @@ const AuthPage = () => {
       }
     } catch (err: any) {
       toast.error(err.message || "Something went wrong");
+      if (isLogin) setShowReset(true);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleReset = async () => {
+    if (!email.trim()) {
+      toast.error("Please enter your email address first.");
+      return;
+    }
+    setResetSending(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      setResetSent(true);
+      toast.success("Password reset email sent. Check your inbox.");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send reset email");
+    } finally {
+      setResetSending(false);
     }
   };
 
@@ -141,6 +166,29 @@ const AuthPage = () => {
             >
               {submitting ? "Loading..." : isLogin ? "Sign In" : "Create Account"} <ArrowRight className="h-4 w-4" />
             </button>
+
+            {isLogin && showReset && (
+              <div className="rounded-lg border border-border bg-secondary/50 p-3 text-center">
+                {resetSent ? (
+                  <p className="text-xs text-muted-foreground">
+                    Reset email sent. Check your inbox and follow the link.
+                  </p>
+                ) : (
+                  <>
+                    <p className="text-xs text-muted-foreground">Trouble signing in?</p>
+                    <button
+                      type="button"
+                      onClick={handleReset}
+                      disabled={resetSending}
+                      className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline disabled:opacity-50"
+                    >
+                      <KeyRound className="h-3 w-3" />
+                      {resetSending ? "Sending..." : "Reset password"}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </form>
 
