@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Mail, Lock, Car, ArrowRight, User } from "lucide-react";
+import { Mail, Lock, Car, ArrowRight, User, KeyRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Enums } from "@/integrations/supabase/types";
 
@@ -12,6 +13,9 @@ const AuthPage = () => {
   const [name, setName] = useState("");
   const [role, setRole] = useState<Enums<"app_role">>("customer");
   const [submitting, setSubmitting] = useState(false);
+  const [showReset, setShowReset] = useState(false);
+  const [resetSending, setResetSending] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const { signIn, signUp } = useAuth();
   const navigate = useNavigate();
 
@@ -29,8 +33,29 @@ const AuthPage = () => {
       }
     } catch (err: any) {
       toast.error(err.message || "Something went wrong");
+      if (isLogin) setShowReset(true);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleReset = async () => {
+    if (!email.trim()) {
+      toast.error("Please enter your email address first.");
+      return;
+    }
+    setResetSending(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (error) throw error;
+      setResetSent(true);
+      toast.success("Password reset email sent. Check your inbox.");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send reset email");
+    } finally {
+      setResetSending(false);
     }
   };
 
