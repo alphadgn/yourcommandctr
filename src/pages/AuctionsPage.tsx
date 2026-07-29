@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { usePlaidLink } from "react-plaid-link";
-import { Car, Clock, Gavel, Users, Zap, Plus, X, Camera, Image, Wallet, AlertTriangle, Ban, Wifi, WifiOff, Loader2 } from "lucide-react";
+import { Car, Clock, Gavel, Users, Plus, X, Camera, Image, Wallet, AlertTriangle, Ban, Wifi, WifiOff, Loader2, Link } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
+import { AuctionStreamPanel } from "@/components/auctions/AuctionStreamPanel";
 import Footer from "@/components/layout/Footer";
 import { useAuth } from "@/hooks/useAuth";
 import { useAuctionRealtime } from "@/hooks/useAuctionRealtime";
@@ -15,6 +16,7 @@ type AuctionRow = Tables<"auctions">;
 type VehicleRow = Tables<"vehicles">;
 type BidTotalsRow = Tables<"auction_bid_totals">;
 type AuctionStatus = "live" | "upcoming" | "ended";
+type StreamMode = "none" | "webrtc" | "external";
 
 type AuctionView = {
   id: string;
@@ -24,6 +26,7 @@ type AuctionView = {
   startTime: string;
   endTime: string;
   status: AuctionStatus;
+  streamMode: StreamMode;
   streamUrl: string | null;
   vehicleId: string | null;
   vin: string | null;
@@ -38,6 +41,14 @@ type AuctionView = {
 
 const normalizeStatus = (status: string): AuctionStatus =>
   status === "live" || status === "ended" ? status : "upcoming";
+
+const normalizeStreamMode = (
+  mode: string | null | undefined,
+  streamUrl: string | null,
+): StreamMode => {
+  if (mode === "none" || mode === "webrtc" || mode === "external") return mode;
+  return streamUrl ? "external" : "webrtc";
+};
 
 const effectiveAuctionStatus = (auction: AuctionView, now: number) => {
   if (auction.status === "ended") return "ended";
@@ -108,7 +119,7 @@ const AuctionsPage = () => {
   const [hostForm, setHostForm] = useState({
     title: "",
     description: "",
-    streaming: false,
+    streamMode: "webrtc" as StreamMode,
     streamUrl: "",
     vin: "",
     make: "",
@@ -121,9 +132,6 @@ const AuctionsPage = () => {
     endTime: "",
   });
   const [clock, setClock] = useState(() => Date.now());
-  const [streamPlaybackStatus, setStreamPlaybackStatus] = useState<
-    "idle" | "loading" | "playing" | "paused" | "error"
-  >("idle");
 
   const selectedAuction =
     auctions.find((auction) => auction.id === selectedAuctionId) ??
@@ -132,17 +140,11 @@ const AuctionsPage = () => {
   const selectedAuctionStatus = selectedAuction
     ? effectiveAuctionStatus(selectedAuction, clock)
     : null;
-  const selectedStreamUrl =
-    selectedAuctionStatus === "live" ? selectedAuction?.streamUrl ?? null : null;
 
   useEffect(() => {
     const timer = window.setInterval(() => setClock(Date.now()), 60_000);
     return () => window.clearInterval(timer);
   }, []);
-
-  useEffect(() => {
-    setStreamPlaybackStatus(selectedStreamUrl ? "loading" : "idle");
-  }, [selectedStreamUrl]);
 
   const fetchAuctions = useCallback(async () => {
     const { data: auctionRows, error: auctionError } = await supabase
@@ -205,6 +207,10 @@ const AuctionsPage = () => {
         startTime: auction.start_time,
         endTime: auction.end_time,
         status: normalizeStatus(auction.status),
+        streamMode: normalizeStreamMode(
+          auction.stream_mode,
+          auction.stream_url,
+        ),
         streamUrl: auction.stream_url,
         vehicleId: vehicle?.id ?? null,
         vin: vehicle?.vin ?? null,
@@ -257,6 +263,10 @@ const AuctionsPage = () => {
           startTime: changed.start_time,
           endTime: changed.end_time,
           status: normalizeStatus(changed.status),
+          streamMode: normalizeStreamMode(
+            changed.stream_mode,
+            changed.stream_url,
+          ),
           streamUrl: changed.stream_url,
           vehicleId: existing?.vehicleId ?? null,
           vin: existing?.vin ?? null,
@@ -453,7 +463,10 @@ const AuctionsPage = () => {
       return;
     }
     if (!hostForm.title.trim()) { toast.error("Title is required"); return; }
-    if (hostForm.streaming && !isWebStreamUrl(hostForm.streamUrl.trim())) {
+    if (
+      hostForm.streamMode === "external" &&
+      !isWebStreamUrl(hostForm.streamUrl.trim())
+    ) {
       toast.error("Enter a valid HTTPS stream URL");
       return;
     }
@@ -496,31 +509,43 @@ const AuctionsPage = () => {
 
     setHosting(true);
     try {
-      const { error } = await supabase.rpc("create_auction_with_vehicle", {
-        _title: hostForm.title.trim(),
-        _description: hostForm.description.trim(),
-        _start_time: start.toISOString(),
-        _end_time: end.toISOString(),
-        _stream_url: hostForm.streaming ? hostForm.streamUrl.trim() : "",
-        _vin: hostForm.vin.trim(),
-        _make: hostForm.make.trim(),
-        _model: hostForm.model.trim(),
-        _year: vehicleYear,
-        _condition: hostForm.condition,
-        _starting_price: startingPrice,
-      });
+      const { data: createdAuctionId, error } = await supabase.rpc(
+        "create_auction_with_vehicle",
+        {
+          _title: hostForm.title.trim(),
+          _description: hostForm.description.trim(),
+          _start_time: start.toISOString(),
+          _end_time: end.toISOString(),
+          _stream_mode: hostForm.streamMode,
+          _stream_url:
+            hostForm.streamMode === "external"
+              ? hostForm.streamUrl.trim()
+              : "",
+          _vin: hostForm.vin.trim(),
+          _make: hostForm.make.trim(),
+          _model: hostForm.model.trim(),
+          _year: vehicleYear,
+          _condition: hostForm.condition,
+          _starting_price: startingPrice,
+        },
+      );
 
       if (error) {
         toast.error(error.message || "Could not create the auction");
         return;
       }
 
-      toast.success("Auction created and connected to the live floor");
+      toast.success(
+        hostForm.streamMode === "webrtc"
+          ? "Auction created. Open it and press Go Live to start your camera."
+          : "Auction created and connected to the live floor",
+      );
+      if (createdAuctionId) setSelectedAuctionId(createdAuctionId);
       setShowHostModal(false);
       setHostForm({
         title: "",
         description: "",
-        streaming: false,
+        streamMode: "webrtc",
         streamUrl: "",
         vin: "",
         make: "",
@@ -653,67 +678,15 @@ const AuctionsPage = () => {
           {/* Stream Area */}
           <div className="lg:col-span-3">
             <div className="rounded-xl border border-border bg-card overflow-hidden shadow-card">
-              <div className="relative h-48 bg-secondary flex items-center justify-center md:h-64">
-                {selectedStreamUrl ? (
-                  <>
-                    <video
-                      key={selectedStreamUrl}
-                      src={selectedStreamUrl}
-                      controls
-                      autoPlay
-                      muted
-                      playsInline
-                      onLoadStart={() => setStreamPlaybackStatus("loading")}
-                      onPlaying={() => setStreamPlaybackStatus("playing")}
-                      onWaiting={() => setStreamPlaybackStatus("loading")}
-                      onStalled={() => setStreamPlaybackStatus("loading")}
-                      onPause={() => setStreamPlaybackStatus("paused")}
-                      onError={() => setStreamPlaybackStatus("error")}
-                      className="h-full w-full bg-black object-contain"
-                      aria-label={`Live stream for ${selectedAuction.title}`}
-                    >
-                      Your browser does not support this live video.
-                    </video>
-                    {streamPlaybackStatus === "playing" && (
-                      <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-destructive/90 px-2.5 py-1 text-xs font-bold text-destructive-foreground">
-                        <Zap className="h-3 w-3" /> LIVE
-                      </div>
-                    )}
-                    {streamPlaybackStatus === "loading" && (
-                      <div className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-xs font-semibold text-white">
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                        Connecting video
-                      </div>
-                    )}
-                    {streamPlaybackStatus === "paused" && (
-                      <div className="absolute left-3 top-3 rounded-full bg-black/75 px-2.5 py-1 text-xs font-semibold text-white">
-                        Stream paused
-                      </div>
-                    )}
-                    {streamPlaybackStatus === "error" && (
-                      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/75 px-6 text-center text-white">
-                        <WifiOff className="h-8 w-8 text-white/70" />
-                        <p className="mt-2 text-sm font-semibold">
-                          The live video is unavailable
-                        </p>
-                        <p className="mt-1 text-xs text-white/70">
-                          The source may be offline or unsupported by this browser.
-                        </p>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="flex flex-col items-center gap-2 px-6">
-                    <Image className="h-12 w-12 text-muted-foreground/30" />
-                    <p className="text-center text-sm text-muted-foreground">
-                      {selectedAuctionStatus === "upcoming" &&
-                      selectedAuction.streamUrl
-                        ? "The live stream will connect when this auction starts"
-                        : "The auction host is not streaming — vehicle details are available below"}
-                    </p>
-                  </div>
-                )}
-              </div>
+              <AuctionStreamPanel
+                auctionId={selectedAuction.id}
+                auctionTitle={selectedAuction.title}
+                creatorId={selectedAuction.creatorId}
+                currentUserId={user?.id ?? null}
+                auctionStatus={selectedAuctionStatus ?? "upcoming"}
+                streamMode={selectedAuction.streamMode}
+                streamUrl={selectedAuction.streamUrl}
+              />
               <div className="p-5">
                 <h2 className="font-heading text-xl font-bold text-foreground">{selectedAuction.title}</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
@@ -1042,33 +1015,85 @@ const AuctionsPage = () => {
 
                 <div>
                   <label className="block text-sm font-medium text-foreground mb-3">Streaming Option</label>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <button
                       type="button"
-                      aria-label="Stream Live"
-                      onClick={() => setHostForm((f) => ({ ...f, streaming: true }))}
+                      aria-label="Use browser camera"
+                      onClick={() =>
+                        setHostForm((form) => ({
+                          ...form,
+                          streamMode: "webrtc",
+                        }))
+                      }
                       className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors ${
-                        hostForm.streaming ? "border-primary bg-primary/5" : "border-border bg-secondary hover:border-primary/30"
+                        hostForm.streamMode === "webrtc"
+                          ? "border-primary bg-primary/5"
+                          : "border-border bg-secondary hover:border-primary/30"
                       }`}
                     >
                       <Camera className="h-6 w-6 text-primary" />
-                      <span className="text-xs font-medium text-foreground">Stream Live</span>
-                      <span className="text-[10px] text-muted-foreground text-center">Broadcast live video</span>
+                      <span className="text-xs font-medium text-foreground">
+                        Browser Camera
+                      </span>
+                      <span className="text-[10px] text-muted-foreground text-center">
+                        Go live from this device
+                      </span>
                     </button>
                     <button
                       type="button"
-                      aria-label="Photo Only"
-                      onClick={() => setHostForm((f) => ({ ...f, streaming: false }))}
+                      aria-label="Use hosted stream URL"
+                      onClick={() =>
+                        setHostForm((form) => ({
+                          ...form,
+                          streamMode: "external",
+                        }))
+                      }
                       className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors ${
-                        !hostForm.streaming ? "border-primary bg-primary/5" : "border-border bg-secondary hover:border-primary/30"
+                        hostForm.streamMode === "external"
+                          ? "border-primary bg-primary/5"
+                          : "border-border bg-secondary hover:border-primary/30"
+                      }`}
+                    >
+                      <Link className="h-6 w-6 text-primary" />
+                      <span className="text-xs font-medium text-foreground">
+                        Hosted URL
+                      </span>
+                      <span className="text-[10px] text-muted-foreground text-center">
+                        Use a streaming provider
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Create auction without video"
+                      onClick={() =>
+                        setHostForm((form) => ({
+                          ...form,
+                          streamMode: "none",
+                        }))
+                      }
+                      className={`flex flex-col items-center gap-2 rounded-xl border p-4 transition-colors ${
+                        hostForm.streamMode === "none"
+                          ? "border-primary bg-primary/5"
+                          : "border-border bg-secondary hover:border-primary/30"
                       }`}
                     >
                       <Image className="h-6 w-6 text-accent" />
-                      <span className="text-xs font-medium text-foreground">Photo Only</span>
-                      <span className="text-[10px] text-muted-foreground text-center">List without live video</span>
+                      <span className="text-xs font-medium text-foreground">
+                        No Video
+                      </span>
+                      <span className="text-[10px] text-muted-foreground text-center">
+                        Vehicle listing only
+                      </span>
                     </button>
                   </div>
-                  {hostForm.streaming && (
+                  {hostForm.streamMode === "webrtc" && (
+                    <p className="mt-3 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs leading-5 text-muted-foreground">
+                      After creating the auction, open it on this device and
+                      press <span className="font-semibold text-foreground">Go Live</span>.
+                      Your browser will ask for camera and microphone access.
+                    </p>
+                  )}
+                  {hostForm.streamMode === "external" && (
                     <label className="mt-3 block text-xs font-medium text-muted-foreground">
                       Live stream URL
                       <input

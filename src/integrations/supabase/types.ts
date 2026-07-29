@@ -24,6 +24,7 @@ export type Database = {
           starting_price: number
           start_time: string
           status: string
+          stream_mode: string
           stream_url: string | null
           title: string
           updated_at: string
@@ -37,6 +38,7 @@ export type Database = {
           starting_price?: number
           start_time: string
           status?: string
+          stream_mode?: string
           stream_url?: string | null
           title: string
           updated_at?: string
@@ -50,6 +52,7 @@ export type Database = {
           starting_price?: number
           start_time?: string
           status?: string
+          stream_mode?: string
           stream_url?: string | null
           title?: string
           updated_at?: string
@@ -544,6 +547,7 @@ export type Database = {
           _model: string
           _start_time: string
           _starting_price: number
+          _stream_mode: string
           _stream_url: string
           _title: string
           _vin: string
