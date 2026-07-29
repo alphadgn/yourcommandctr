@@ -1,5 +1,6 @@
 import { sendLovableEmail } from 'npm:@lovable.dev/email-js'
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { prepareEmail } from './email-template.ts'
 
 const MAX_RETRIES = 5
 const DEFAULT_BATCH_SIZE = 10
@@ -249,6 +250,11 @@ Deno.serve(async (req) => {
       }
 
       try {
+        // Normalize all queued messages through the same branded, table-based
+        // template. This keeps the CTA visible in clients that strip classes,
+        // gradients, or <style> blocks and always supplies a plain-text link.
+        const preparedEmail = prepareEmail(payload, queue)
+
         await sendLovableEmail(
           {
             run_id: payload.run_id,
@@ -256,8 +262,8 @@ Deno.serve(async (req) => {
             from: payload.from,
             sender_domain: payload.sender_domain,
             subject: payload.subject,
-            html: payload.html,
-            text: payload.text,
+            html: preparedEmail.html,
+            text: preparedEmail.text,
             purpose: payload.purpose,
             label: payload.label,
             idempotency_key: payload.idempotency_key,

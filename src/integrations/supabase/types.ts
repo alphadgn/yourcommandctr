@@ -21,6 +21,7 @@ export type Database = {
           description: string | null
           end_time: string
           id: string
+          starting_price: number
           start_time: string
           status: string
           stream_url: string | null
@@ -33,6 +34,7 @@ export type Database = {
           description?: string | null
           end_time: string
           id?: string
+          starting_price?: number
           start_time: string
           status?: string
           stream_url?: string | null
@@ -45,6 +47,7 @@ export type Database = {
           description?: string | null
           end_time?: string
           id?: string
+          starting_price?: number
           start_time?: string
           status?: string
           stream_url?: string | null
@@ -52,6 +55,35 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      auction_bid_totals: {
+        Row: {
+          bid_count: number
+          current_bid: number
+          updated_at: string
+          vehicle_id: string
+        }
+        Insert: {
+          bid_count?: number
+          current_bid?: number
+          updated_at?: string
+          vehicle_id: string
+        }
+        Update: {
+          bid_count?: number
+          current_bid?: number
+          updated_at?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_bid_totals_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: true
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bids: {
         Row: {
@@ -503,12 +535,36 @@ export type Database = {
       }
     }
     Functions: {
+      create_auction_with_vehicle: {
+        Args: {
+          _condition: string
+          _description: string
+          _end_time: string
+          _make: string
+          _model: string
+          _start_time: string
+          _starting_price: number
+          _stream_url: string
+          _title: string
+          _vin: string
+          _year: number
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
+      }
+      place_bid_atomic: {
+        Args: {
+          p_amount: number
+          p_user_id: string
+          p_vehicle_id: string
+        }
+        Returns: string
       }
     }
     Enums: {
