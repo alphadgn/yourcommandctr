@@ -25,4 +25,6 @@ done
 status=0
 run -o /dev/null -f "$root/supabase/tests/security/authorization.sql" > "$work/out" 2>&1 || status=$?
 sed -n 's/^psql:[^ ]*: NOTICE: *ok/ok/p; /ERROR\|FAIL\|PASSED/p' "$work/out"
-exit $status
+[ $status = 0 ] || exit $status
+. "$root/supabase/tests/security/concurrency.sh"
+echo ALL CONCURRENCY TESTS PASSED

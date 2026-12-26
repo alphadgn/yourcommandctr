@@ -128,10 +128,7 @@ SELECT t.act('dealer');
 INSERT INTO t.ids SELECT 'future', public.create_auction_with_vehicle('future','',now()+interval '1 day',now()+interval '2 days','webrtc','','','Ford','F150',2020,'Good',100);
 INSERT INTO t.ids SELECT 'live', public.create_auction_with_vehicle('live','',now()-interval '1 minute',now()+interval '1 day','webrtc','','','Ford','F150',2020,'Good',100);
 INSERT INTO t.ids SELECT 'livecar', id FROM public.vehicles WHERE auction_id = t.id('live');
-SELECT t.denied('dealer cannot change the starting price', format($$UPDATE public.auctions SET starting_price = 1 WHERE id = %L$$, t.id('future')));
 SELECT t.denied('dealer cannot change the status', format($$UPDATE public.auctions SET status = 'ended' WHERE id = %L$$, t.id('live')));
-SELECT t.denied('dealer cannot move the deadline', format($$UPDATE public.auctions SET end_time = now() + interval '9 days' WHERE id = %L$$, t.id('live')));
-SELECT t.rows('dealer can edit the description', format($$UPDATE public.auctions SET description = 'd' WHERE id = %L$$, t.id('live')), 1);
 SELECT t.rows('dealer can fix a vehicle before the start', format($$UPDATE public.vehicles SET model = 'F250' WHERE auction_id = %L$$, t.id('future')), 1);
 SELECT t.rows('dealer cannot swap the vehicle once live', format($$UPDATE public.vehicles SET model = 'F250' WHERE auction_id = %L$$, t.id('live')), 0);
 SELECT t.rows('dealer cannot delete a vehicle once live', format($$DELETE FROM public.vehicles WHERE auction_id = %L$$, t.id('live')), 0);
@@ -160,6 +157,75 @@ UPDATE public.user_roles SET role = 'dealer' WHERE user_id = t.id('dealer');
 SET ROLE anon; SELECT t.act('nobody');
 SELECT t.ok('restored dealer auctions are public again',
   (SELECT count(*) FROM public.auctions) = 2 AND (SELECT count(*) FROM public.vehicles) = 2);
+
+-- Dealer editing of price and schedule
+RESET ROLE;
+CREATE FUNCTION t.edit(a text) RETURNS text LANGUAGE sql AS $$
+  SELECT format($q$UPDATE public.auctions SET starting_price = 250, start_time = now() + interval '3 days',
+    end_time = now() + interval '4 days' WHERE id = %L$q$, t.id(a)) $$;
+SELECT t.signup('dealer2', 'customer');
+UPDATE public.user_roles SET role = 'dealer' WHERE user_id = t.id('dealer2');
+SET ROLE authenticated;
+SELECT t.act('dealer');
+SELECT t.rows('allowed: dealer changes price and schedule of own upcoming auction', t.edit('future'), 1);
+SELECT t.ok('the new price and schedule are stored', (SELECT starting_price = 250 AND start_time > now() + interval '2 days'
+  FROM public.auctions WHERE id = t.id('future')));
+SELECT t.denied('new start time cannot be in the past', format($$UPDATE public.auctions SET start_time = now() - interval '1 minute' WHERE id = %L$$, t.id('future')), 'PT422');
+SELECT t.denied('new end time must follow the start', format($$UPDATE public.auctions SET end_time = start_time WHERE id = %L$$, t.id('future')), 'PT422');
+SELECT t.denied('end time cannot be infinite', format($$UPDATE public.auctions SET end_time = 'infinity' WHERE id = %L$$, t.id('future')), 'PT422');
+SELECT t.denied('price cannot be negative', format($$UPDATE public.auctions SET starting_price = -1 WHERE id = %L$$, t.id('future')), 'PT422');
+SELECT t.denied('dealer cannot give the auction away', format($$UPDATE public.auctions SET creator_id = %L WHERE id = %L$$, t.id('dealer2'), t.id('future')));
+SELECT t.denied('dealer cannot set it live by status', format($$UPDATE public.auctions SET status = 'live' WHERE id = %L$$, t.id('future')));
+SELECT t.denied('dealer cannot change suspension', format($$UPDATE public.auctions SET host_suspended = true WHERE id = %L$$, t.id('future')));
+SELECT t.denied('live: price is locked', format($$UPDATE public.auctions SET starting_price = 1 WHERE id = %L$$, t.id('live')));
+SELECT t.denied('live: schedule is locked', t.edit('live'));
+SELECT t.denied('live: other details are locked', format($$UPDATE public.auctions SET description = 'x' WHERE id = %L$$, t.id('live')));
+SELECT t.denied('dealer cannot insert a bid', format($$INSERT INTO public.bids (user_id, vehicle_id, amount) VALUES (%L, %L, 999)$$, t.id('dealer'), t.id('livecar')));
+SELECT t.denied('dealer cannot write bid totals', format($$INSERT INTO public.auction_bid_totals (vehicle_id, bid_count, current_bid) VALUES (%L, 0, 0)$$, t.id('livecar')));
+SELECT t.rows('dealer cannot change a bid', $$UPDATE public.bids SET amount = 1$$, 0);
+SELECT t.rows('dealer cannot delete a bid', $$DELETE FROM public.bids$$, 0);
+SELECT t.denied('dealer cannot reset bid totals', $$UPDATE public.auction_bid_totals SET bid_count = 0$$);
+SELECT t.act('dealer2');
+SELECT t.rows('unrelated dealer cannot edit', t.edit('future'), 0);
+SELECT t.rows('unrelated dealer cannot edit the vehicle', format($$UPDATE public.vehicles SET model = 'x' WHERE auction_id = %L$$, t.id('future')), 0);
+SELECT t.denied('unrelated dealer cannot attach a vehicle', format($$INSERT INTO public.vehicles (auction_id, make, model, year) VALUES (%L, 'a', 'b', 2020)$$, t.id('future')));
+SELECT t.act('customer');
+SELECT t.rows('customer cannot edit', t.edit('future'), 0);
+SET ROLE anon; SELECT t.act('nobody');
+SELECT t.denied('signed-out visitor cannot edit', $$UPDATE public.auctions SET starting_price = 1$$);
+
+-- Already bid, and ended. Privileged setup: an upcoming and a finished auction with a bid.
+RESET ROLE;
+INSERT INTO t.ids VALUES ('bidden', gen_random_uuid()), ('biddencar', gen_random_uuid()), ('ended', gen_random_uuid());
+INSERT INTO public.auctions (id, creator_id, title, start_time, end_time, status, starting_price) VALUES
+  (t.id('bidden'), t.id('dealer'), 'bidden', now() + interval '1 day', now() + interval '2 days', 'upcoming', 100),
+  (t.id('ended'), t.id('dealer'), 'ended', now() - interval '2 days', now() - interval '1 day', 'ended', 100);
+INSERT INTO public.vehicles (id, auction_id, make, model, year) VALUES (t.id('biddencar'), t.id('bidden'), 'Ford', 'F150', 2020);
+INSERT INTO public.bids (user_id, vehicle_id, amount) VALUES (t.id('other'), t.id('biddencar'), 150);
+SET ROLE authenticated;
+SELECT t.act('dealer');
+SELECT t.denied('already bid: price is locked', format($$UPDATE public.auctions SET starting_price = 1 WHERE id = %L$$, t.id('bidden')));
+SELECT t.denied('already bid: schedule is locked', t.edit('bidden'));
+SELECT t.denied('already bid: vehicle cannot be changed', format($$UPDATE public.vehicles SET model = 'x' WHERE id = %L$$, t.id('biddencar')));
+SELECT t.denied('already bid: vehicle cannot be removed', format($$DELETE FROM public.vehicles WHERE id = %L$$, t.id('biddencar')));
+SELECT t.denied('already bid: no extra vehicle', format($$INSERT INTO public.vehicles (auction_id, make, model, year) VALUES (%L, 'a', 'b', 2020)$$, t.id('bidden')));
+SELECT t.denied('ended: price and schedule are locked', t.edit('ended'));
+
+-- Administrator oversight
+SELECT t.act('admin');
+SELECT t.rows('admin can change an auction that has a bid', format($$UPDATE public.auctions SET starting_price = 120 WHERE id = %L$$, t.id('bidden')), 1);
+SELECT t.rows('admin can change a live auction', format($$UPDATE public.auctions SET end_time = end_time + interval '1 hour' WHERE id = %L$$, t.id('live')), 1);
+
+-- Revoked
+UPDATE public.user_roles SET role = 'customer' WHERE user_id = t.id('dealer');
+SELECT t.act('dealer');
+SELECT t.rows('revoked dealer cannot change price or schedule', t.edit('future'), 0);
+SELECT t.act('admin');
+UPDATE public.user_roles SET role = 'dealer' WHERE user_id = t.id('dealer');
+RESET ROLE;
+DELETE FROM public.auctions WHERE id IN (t.id('bidden'), t.id('ended'));
+SELECT t.ok('deleting an auction still removes its vehicle and bids',
+  NOT EXISTS (SELECT 1 FROM public.bids WHERE vehicle_id = t.id('biddencar')));
 
 -- Bidding bans
 RESET ROLE;
