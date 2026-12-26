@@ -60,8 +60,14 @@ serve(async (req) => {
     const active = await stripe.subscriptions.list({ customer: customerId, status: "active", limit: 1 });
     const isActive = active.data.length > 0;
 
-    const { data: userData } = await supabase.auth.admin.listUsers();
-    const user = userData?.users?.find((u) => u.email === customer.email);
+    // Walk all pages without logging account details.
+    let user: { id: string } | undefined;
+    for (let page = 1; !user; page++) {
+      const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 100 });
+      if (error) throw new Error('Account lookup failed');
+      user = data.users.find((u) => u.email === customer.email);
+      if (!data.users.length || !data.nextPage) break;
+    }
     if (user) {
       const { error } = await supabase
         .from("businesses")
