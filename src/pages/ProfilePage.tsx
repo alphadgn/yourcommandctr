@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
-import { formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
+import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import { supabase } from "@/integrations/supabase/client";
 
 interface BusinessRow {
@@ -283,9 +283,9 @@ const ProfilePage = () => {
                         </div>
                         <p className="text-xs text-muted-foreground capitalize">{biz.type.replace("_", " ")}</p>
                         {address && (
-                          <p className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
+                          <a href={formatDirectionsHref(address)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${biz.name}: ${address}`} className="text-xs text-primary hover:underline mt-1 flex items-center justify-center gap-1">
                             <MapPin className="h-3 w-3 shrink-0" /> {address}
-                          </p>
+                          </a>
                         )}
                         {biz.visible_on_map && (
                           <p className="text-[10px] text-badge-customer mt-0.5">★ Visible on map</p>

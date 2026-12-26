@@ -27,5 +27,5 @@
 - [ ] After user publishes: apply the profile phone read lock (SQL in the security report).
 
 - [x] Fix removed-account writes and bidding; verify 149 local checks and basic scan.
-- [ ] Apply the approved administrator-only free-category creation restriction and verify existing listings.
-- [ ] Make business addresses open directions across listing screens and map popups; verify links.
+- [x] Apply the approved administrator-only free-category creation restriction and verify existing listings.
+- [x] Make business addresses open directions across listing screens and map popups; verify links.

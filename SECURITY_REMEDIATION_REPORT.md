@@ -160,3 +160,12 @@ The scan ran against saved revision `8fdf91b`, before final commit `1b5ee19`; it
 Recheck: 149 local authorization/concurrency checks passed through 0008; basic scan returned no findings. All 335 business rows remain. The latest platform typecheck passed. No public frontend publish, real transactions or emails.
 
 A new deep scan was requested but the tool refused because the previous scan had just finished. It instructs the user to start a scan in the Security view. A current-revision deep result remains outstanding.
+
+
+## Approved free-listing restriction and directions (21:06 UTC)
+
+Applied forward migration `0009_administrator_free_listings`. Live trigger metadata confirms `protect_free_listing_creation` is installed. Only existing administrators (including the owner through existing admin permissions) may insert parts_store, auto_parts_new, auto_parts_used or insurance_provider listings, or convert a listing into those categories. Existing owners may edit contact details; paid registration and trusted billing remain unchanged. Live business count remains 335. This resolves the free-listing decision above; no separate super-administrator role was invented.
+
+Business addresses in Discover cards, map popups, profile business cards, and both title-provider screens now link to directions using the displayed address. Links preserve business phone visibility and safe text rendering. The title-provider card still opens the full list while its address opens directions independently. Universal Google Maps directions links provide a web fallback; native app handling depends on the device.
+
+Verification: 65 app tests passed; the complete local authorization/concurrency suite passed with 0009, including all four restricted categories, conversion denial, existing-owner edits, admin creation and public discovery. Latest platform build entry is build OK. Browser checks with synthetic listing responses exercised desktop Discover address clicks, map popup links, mobile title-provider links, and independent provider-card navigation. Profile directions were not checked in a signed-in browser; physical-device map-app handoff remains unverified. No public frontend publication, production test listings, real transactions or emails. Prior deep-scan status remains unchanged; no new scan was requested for this narrow change.

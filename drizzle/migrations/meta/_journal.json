@@ -64,6 +64,13 @@
       "when": 1798317948588,
       "tag": "0008_removed_account_write_lock",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798319000429,
+      "tag": "0009_administrator_free_listings",
+      "breakpoints": true
     }
   ]
 }

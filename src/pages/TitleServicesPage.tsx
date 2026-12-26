@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { formatMailtoHref, handleExternalProtocolClick } from "@/lib/contactLinks";
+import { formatDirectionsHref, formatMailtoHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import { useTitleProviders } from "@/hooks/useTitleProviders";
 import { formatBusinessAddress, titleServicesContact } from "@/lib/titleServices";
 
@@ -121,11 +121,10 @@ const TitleServicesPage = () => {
           ))}
 
           {/* Other Title Service Providers — moved to bottom, no arrow */}
-          <Link
-            to="/title-services/providers"
-            className="group mt-6 block rounded-xl border border-border bg-card p-6 shadow-card transition-colors hover:border-primary/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            aria-label="Open other title service providers"
+          <div
+            className="group relative mt-6 block rounded-xl border border-border bg-card p-6 shadow-card transition-colors hover:border-primary/40"
           >
+            <Link to="/title-services/providers" aria-label="Open other title service providers" className="absolute inset-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
             <div className="mb-4 text-center">
               <h3 className="font-heading text-lg font-bold text-foreground flex items-center justify-center gap-2">
                 <Building2 className="h-5 w-5 text-primary" />
@@ -144,14 +143,16 @@ const TitleServicesPage = () => {
                   <div key={provider.id} className="flex items-center justify-between rounded-lg bg-secondary p-3">
                     <div className="text-center flex-1">
                       <p className="text-sm font-semibold text-foreground">{provider.name}</p>
-                      <p className="text-xs text-muted-foreground">{formatBusinessAddress(provider)}</p>
+                      {[provider.street_address, provider.city, provider.state].some(Boolean) ? (
+                        <a href={formatDirectionsHref(formatBusinessAddress(provider))} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${provider.name}: ${formatBusinessAddress(provider)}`} className="relative text-xs text-primary hover:underline">{formatBusinessAddress(provider)}</a>
+                      ) : <p className="text-xs text-muted-foreground">No address</p>}
                     </div>
                     <span className="text-xs text-muted-foreground">Listed</span>
                   </div>
                 ))}
               </div>
             )}
-          </Link>
+          </div>
         </div>
       </div>
 

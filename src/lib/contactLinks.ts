@@ -3,6 +3,10 @@ type ClickLikeEvent = {
   stopPropagation: () => void;
 };
 
+// Universal directions link: installed maps apps can handle it, with a web fallback.
+export const formatDirectionsHref = (address: string) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address.trim())}`;
+
 export const formatPhoneHref = (phone: string) => {
   const normalized = phone.replace(/[^\d+]/g, "");
 

@@ -3,7 +3,7 @@ import { Building2, MapPin, Phone } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { useTitleProviders } from "@/hooks/useTitleProviders";
-import { handleExternalProtocolClick } from "@/lib/contactLinks";
+import { formatDirectionsHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import { formatBusinessAddress, formatPhoneHref } from "@/lib/titleServices";
 
 const OtherTitleServicesPage = () => {
@@ -39,7 +39,9 @@ const OtherTitleServicesPage = () => {
                     <h2 className="truncate font-heading text-lg font-bold text-foreground">{provider.name}</h2>
                     <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground">
                       <MapPin className="h-3 w-3 shrink-0" />
-                      <span>{formatBusinessAddress(provider)}</span>
+                      {[provider.street_address, provider.city, provider.state].some(Boolean) ? (
+                        <a href={formatDirectionsHref(formatBusinessAddress(provider))} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${provider.name}: ${formatBusinessAddress(provider)}`} className="text-primary hover:underline">{formatBusinessAddress(provider)}</a>
+                      ) : <span>No address</span>}
                     </div>
                   </div>
                 </div>

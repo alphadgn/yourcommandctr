@@ -12,7 +12,7 @@ import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { formatPhoneHref, handleExternalProtocolClick, openExternalProtocol } from "@/lib/contactLinks";
+import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick, openExternalProtocol } from "@/lib/contactLinks";
 import BusinessReviews from "@/components/reviews/BusinessReviews";
 import { textLabel } from "@/lib/mapLabels";
 
@@ -74,9 +74,9 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress,
           </div>
           <p className="text-xs text-muted-foreground">{getBusinessTypeLabel(biz.type)}</p>
           {address && (
-            <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+            <a href={formatDirectionsHref(address)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${biz.name}: ${address}`} className="text-xs text-primary hover:underline mt-1 flex items-center gap-1">
               <MapPin className="h-3 w-3 shrink-0" /> {address}
-            </p>
+            </a>
           )}
           {biz.phone && (
             <a
@@ -355,7 +355,7 @@ const DiscoverPage = () => {
         iconSize: [14, 14],
         iconAnchor: [7, 7],
       });
-      const marker = L.marker([biz.location_lat!, biz.location_lng!], { icon });
+      const marker = L.marker([biz.location_lat!, biz.location_lng!], { icon, title: biz.name, alt: biz.name });
 
       marker.bindTooltip(textLabel(biz.name), {
         permanent: true, direction: "top", offset: [0, -10], className: "dark-tooltip",
@@ -379,7 +379,13 @@ const DiscoverPage = () => {
 
       if (address) {
         popup.appendChild(document.createElement("br"));
-        const addressLine = document.createElement("span");
+        const addressLine = document.createElement("a");
+        addressLine.href = formatDirectionsHref(address);
+        addressLine.target = "_blank";
+        addressLine.rel = "noopener noreferrer";
+        addressLine.setAttribute("aria-label", `Directions to ${biz.name}: ${address}`);
+        addressLine.style.color = "#0EA5E9";
+        addressLine.addEventListener("click", (event) => event.stopPropagation());
         addressLine.style.fontSize = "11px";
         addressLine.textContent = `📍 ${address}`;
         popup.appendChild(addressLine);
