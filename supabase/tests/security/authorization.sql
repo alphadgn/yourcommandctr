@@ -390,5 +390,29 @@ SET ROLE anon; SELECT t.act('nobody');
 SELECT t.ok('a restored host''s broadcast and totals are public again',
   (SELECT count(*) FROM public.auction_broadcasts) = 1
   AND (SELECT count(*) FROM public.auction_bid_totals WHERE vehicle_id = t.id('salecar')) = 1);
+-- Removed accounts cannot write anywhere
+RESET ROLE;
+INSERT INTO t.ids VALUES ('gonebiz', gen_random_uuid()), ('gonereview', gen_random_uuid());
+INSERT INTO public.businesses (id, owner_id, type, name) VALUES (t.id('gonebiz'), t.id('removed'), 'parts_store', 'Gone');
+INSERT INTO public.reviews (id, business_id, user_id, rating) VALUES (t.id('gonereview'), t.id('gonebiz'), t.id('other'), 4);
+INSERT INTO public.reviews (business_id, user_id, rating) VALUES (t.id('gonebiz'), t.id('removed'), 3);
+SET ROLE authenticated;
+SELECT t.act('removed');
+SELECT t.rows('removed account cannot rename its profile', format($$UPDATE public.profiles SET name = 'x' WHERE user_id = %L$$, t.id('removed')), 0);
+SELECT t.denied('removed account cannot list a business', format($$INSERT INTO public.businesses (owner_id, type, name) VALUES (%L, 'parts_store', 'x')$$, t.id('removed')));
+SELECT t.rows('removed account cannot edit its listing', format($$UPDATE public.businesses SET name = 'x' WHERE id = %L$$, t.id('gonebiz')), 0);
+SELECT t.rows('removed account cannot delete its listing', format($$DELETE FROM public.businesses WHERE id = %L$$, t.id('gonebiz')), 0);
+SELECT t.denied('removed account cannot post a review', format($$INSERT INTO public.reviews (business_id, user_id, rating) VALUES (%L, %L, 1)$$, t.id('tsbiz'), t.id('removed')));
+SELECT t.rows('removed account cannot edit its review', format($$UPDATE public.reviews SET rating = 1 WHERE user_id = %L$$, t.id('removed')), 0);
+SELECT t.rows('removed account cannot delete its review', format($$DELETE FROM public.reviews WHERE user_id = %L$$, t.id('removed')), 0);
+SELECT t.denied('removed account cannot reply to a review', format($$INSERT INTO public.review_responses (review_id, responder_id, response) VALUES (%L, %L, 'x')$$, t.id('gonereview'), t.id('removed')));
+SELECT t.denied('removed account cannot upload a picture', format($$INSERT INTO storage.objects (bucket_id, name) VALUES ('avatars', %L)$$, t.id('removed') || '/a.png'));
+SET ROLE service_role; SELECT t.act('nobody');
+SELECT t.denied('removed account cannot bid', format($$SELECT public.place_bid_atomic(%L, %L, 500)$$, t.id('removed'), t.id('salecar')), 'access has been removed');
+SELECT t.ok('a current member can still bid', public.place_bid_atomic(t.id('other'), t.id('salecar'), 500) IS NOT NULL);
+SET ROLE authenticated;
+SELECT t.act('other');
+SELECT t.rows('a current member can still edit their profile', format($$UPDATE public.profiles SET name = 'other' WHERE user_id = %L$$, t.id('other')), 1);
+SELECT t.rows('a current member can still upload a picture', format($$INSERT INTO storage.objects (bucket_id, name) VALUES ('avatars', %L)$$, t.id('other') || '/b.png'), 1);
 RESET ROLE;
 \echo ALL AUTHORIZATION TESTS PASSED
