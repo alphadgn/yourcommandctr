@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798292633860,
+      "tag": "0000_apply_existing_atomic_bidding",
+      "breakpoints": true
+    }
+  ]
+}

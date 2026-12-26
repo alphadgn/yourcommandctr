@@ -22,6 +22,7 @@ export type Database = {
           end_time: string
           id: string
           start_time: string
+          starting_price: number
           status: string
           stream_url: string | null
           title: string
@@ -35,6 +36,7 @@ export type Database = {
           end_time: string
           id?: string
           start_time: string
+          starting_price?: number
           status?: string
           stream_url?: string | null
           title: string
@@ -47,6 +49,7 @@ export type Database = {
           end_time?: string
           id?: string
           start_time?: string
+          starting_price?: number
           status?: string
           stream_url?: string | null
           title?: string
@@ -659,6 +662,10 @@ export type Database = {
           source_queue: string
         }
         Returns: number
+      }
+      place_bid_atomic: {
+        Args: { p_amount: number; p_user_id: string; p_vehicle_id: string }
+        Returns: string
       }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
