@@ -2,3 +2,6 @@
 - LiveKit handles auction and audio-only voice media; Lovable Cloud Edge Functions sign room-scoped tokens and reconcile signed webhooks, while existing database bidding and messaging stay authoritative. This isolates media failures from auction business logic.
 - Keep the persisted `webrtc` stream-mode value for camera auctions, but use LiveKit transport; do not reintroduce legacy peer signaling or hardcoded viewer capacity. This preserves existing records and the published app's schema compatibility.
 - Store media credentials only in backend secrets; participant tokens remain in memory. This prevents frontend credential exposure.
+
+- Dealer roles must be issued by trusted administration, never signup metadata; current roles gate auction/media writes and revoked-account messaging. This keeps access revocation authoritative.
+- Payment webhooks must use a signed event or retrieve the event from Stripe and reconcile current provider state; redirects use configured origins. This prevents forged subscriptions and redirect poisoning.

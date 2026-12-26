@@ -191,6 +191,13 @@ SELECT t.rows('member can post in a channel', format($$INSERT INTO public.messag
 SELECT t.denied('no messages outside the app channels', format($$INSERT INTO public.messages (user_id, channel, content) VALUES (%L, 'secret', 'hi')$$, t.id('customer')));
 SELECT t.act('other');
 SELECT t.ok('member can read channel messages', (SELECT count(*) FROM public.messages) = 1);
+SELECT t.act('customer');
+RESET ROLE;
+DELETE FROM public.user_roles WHERE user_id = t.id('customer');
+SET ROLE authenticated;
+SELECT t.act('customer');
+SELECT t.rows('removed author cannot edit old messages', format($$UPDATE public.messages SET content = 'x' WHERE user_id = %L$$, t.id('customer')), 0);
+SELECT t.rows('removed author cannot delete old messages', format($$DELETE FROM public.messages WHERE user_id = %L$$, t.id('customer')), 0);
 SELECT t.act('removed');
 SELECT t.ok('removed account cannot read messages', (SELECT count(*) FROM public.messages) = 0);
 SELECT t.denied('removed account cannot post', format($$INSERT INTO public.messages (user_id, channel, content) VALUES (%L, 'general', 'hi')$$, t.id('removed')));

@@ -1,0 +1,1 @@
+CREATE POLICY "Active account required for messages" ON public.messages AS RESTRICTIVE FOR ALL TO authenticated USING (EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = (SELECT auth.uid()))) WITH CHECK (EXISTS (SELECT 1 FROM public.user_roles r WHERE r.user_id = (SELECT auth.uid())));

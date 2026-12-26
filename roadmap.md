@@ -7,3 +7,10 @@
 - [ ] Receive real signed LiveKit webhook after user configures delivery.
 - [ ] Physical-device, real external HLS source, separately authenticated viewer, and funded-bidding acceptance checks require user devices/accounts/source/funds.
 - [ ] Public frontend publication awaits report review and explicit user approval.
+
+# Security remediation
+- [x] Apply forward access-control migrations, preserve existing rows and public discovery.
+- [x] Deploy defensive payment, media and email functions; no frontend publication.
+- [x] Exercise local authorization tests, app tests, build, signed-out endpoints and admin read-only screens.
+- [ ] Deep scan result awaits completion; reconcile any newly returned findings.
+- [ ] Live payments, actual email delivery and physical LiveKit revocation remain untested by design.
