@@ -24,8 +24,15 @@
 - [x] Map labels, server timestamps, ban history, self-premium, profile/bidder privacy, hidden auction access.
 - [x] Local regression tests, typecheck, build, basic scan, report reconciliation.
 - [ ] Current-revision deep scan: earlier result was stale; immediate retry refused. User can start it in Security.
-- [ ] After user publishes: apply the profile phone read lock (SQL in the security report).
 
 - [x] Fix removed-account writes and bidding; verify 149 local checks and basic scan.
 - [x] Apply the approved administrator-only free-category creation restriction and verify existing listings.
 - [x] Make business addresses open directions across listing screens and map popups; verify links.
+
+# Personal phone privacy, Option B (2026-12-26)
+- [ ] Add audited server access (masked / founder reveal with MFA) as forward migration and function.
+- [ ] Preview UI: user detail, founder reveal, two-step verification, password reset with a second step.
+- [ ] Synthetic database, function, app and browser checks; report live vs staged.
+- [ ] Founder: set up two-step verification, then add the FOUNDER_USER_ID secret (user).
+- [ ] After user publishes and approves: apply supabase/release/phone_read_lock.sql.
+
