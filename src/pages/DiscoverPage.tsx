@@ -1,46 +1,24 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Search, Filter, Plus, MapPin, X, Info, Shield, FileText, Wrench, Truck, Star, ChevronDown, ChevronUp, Package, Recycle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import "leaflet.markercluster";
-import "leaflet.markercluster/dist/MarkerCluster.css";
-import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
-import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick, openExternalProtocol } from "@/lib/contactLinks";
+import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import BusinessReviews from "@/components/reviews/BusinessReviews";
-import { textLabel } from "@/lib/mapLabels";
+import ServiceMap from "@/components/discover/ServiceMap";
+import BusinessLocationDialog from "@/components/discover/BusinessLocationDialog";
+import type { Tables } from "@/integrations/supabase/types";
+import { formatListingAddress, isShownToCustomers, verifiedPosition } from "@/lib/mapPins";
 
-interface Business {
-  id: string;
-  name: string;
-  type: string;
-  description: string | null;
-  location_lat: number | null;
-  location_lng: number | null;
-  phone: string | null;
-  street_address: string | null;
-  city: string | null;
-  state: string | null;
-  zip_code: string | null;
-  visible_on_map: boolean;
-  subscription_active: boolean;
-  created_at: string;
-  updated_at: string;
-  owner_id: string;
-  open_time?: string | null;
-  close_time?: string | null;
-  open_days?: string[] | null;
-}
+type Business = Tables<"businesses">;
 
-const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress, getStatusColor, isBusinessOpen, is24Hour, avgRating, reviewCount }: {
+const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, onSetLocation, getStatusColor, isBusinessOpen, is24Hour, avgRating, reviewCount }: {
   biz: Business; isAdmin: boolean; toggleSubscription: (id: string) => void;
-  formatAddress: (b: Business) => string | null; getStatusColor: (b: Business) => string;
+  onSetLocation: (b: Business) => void; getStatusColor: (b: Business) => string;
   isBusinessOpen: (b: Business) => boolean; is24Hour: (b: Business) => boolean;
   avgRating: number; reviewCount: number;
 }) => {
@@ -48,7 +26,8 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress,
   const dotColor = getStatusColor(biz);
   const open = isBusinessOpen(biz);
   const _is24h = is24Hour(biz);
-  const address = formatAddress(biz);
+  const address = formatListingAddress(biz);
+  const unverified = !verifiedPosition(biz);
   const isInsurance = biz.type === "insurance_provider";
 
   return (
@@ -77,6 +56,9 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress,
             <a href={formatDirectionsHref(address)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${biz.name}: ${address}`} className="text-xs text-primary hover:underline mt-1 flex items-center gap-1">
               <MapPin className="h-3 w-3 shrink-0" /> {address}
             </a>
+          )}
+          {unverified && (
+            <p className="text-[10px] text-accent mt-0.5">Not verified · hidden from customers</p>
           )}
           {biz.phone && (
             <a
@@ -119,6 +101,14 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, formatAddress,
               }`}
             >
               {biz.subscription_active ? "Hide" : "Show"}
+            </button>
+          )}
+          {isAdmin && (
+            <button
+              onClick={() => onSetLocation(biz)}
+              className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-primary/15 text-primary hover:bg-primary/25"
+            >
+              Set location
             </button>
           )}
         </div>
@@ -209,11 +199,6 @@ const getStatusColor = (biz: Business): string => {
   return isBusinessOpen(biz) ? "#22C55E" : "#EF4444";
 };
 
-const formatAddress = (biz: Business) => {
-  const parts = [biz.street_address, biz.city, biz.state, biz.zip_code].filter(Boolean);
-  return parts.length > 0 ? parts.join(", ") : null;
-};
-
 const DiscoverPage = () => {
   const { role, user } = useAuth();
   const isAdmin = role === "admin";
@@ -225,10 +210,7 @@ const DiscoverPage = () => {
   const [activeFilters, setActiveFilters] = useState<ServiceFilter[]>(defaultActiveFilters);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [searchRadius, setSearchRadius] = useState(100);
-  const mapRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<L.Map | null>(null);
-  const displayLayerRef = useRef<L.LayerGroup | null>(null);
-  const allMarkersRef = useRef<L.Marker[]>([]);
+  const [locating, setLocating] = useState<Business | null>(null);
 
   // Get user location
   useEffect(() => {
@@ -249,7 +231,7 @@ const DiscoverPage = () => {
   useEffect(() => {
     const fetchBusinesses = async () => {
       const [bizRes, reviewsRes] = await Promise.all([
-        supabase.from("businesses").select("*").order("created_at", { ascending: false }),
+        supabase.from("businesses").select("*").order("created_at", { ascending: false }).order("id"),
         supabase.from("reviews").select("business_id, rating"),
       ]);
       setBusinesses((bizRes.data as Business[]) || []);
@@ -267,31 +249,33 @@ const DiscoverPage = () => {
   }, []);
 
   // Unlisted businesses are shown to administrators only.
-  const discoverableBusinesses = businesses.filter((b) => (isAdmin || b.visible_on_map) && normalizeBusinessType(b.type) !== null);
-
-  const searchScopedBusinesses = discoverableBusinesses.filter((b) => {
+  const searchScopedBusinesses = useMemo(() => {
     const searchQuery = search.toLowerCase();
-    const matchesSearch =
-      b.name.toLowerCase().includes(searchQuery) ||
-      b.type.toLowerCase().includes(searchQuery) ||
-      getBusinessTypeLabel(b.type).toLowerCase().includes(searchQuery);
+    return businesses.filter((b) => {
+      if (!(isAdmin || isShownToCustomers(b)) || normalizeBusinessType(b.type) === null) return false;
+      const matchesSearch =
+        b.name.toLowerCase().includes(searchQuery) ||
+        b.type.toLowerCase().includes(searchQuery) ||
+        getBusinessTypeLabel(b.type).toLowerCase().includes(searchQuery);
+      if (!matchesSearch) return false;
 
-    if (!matchesSearch) return false;
+      // Skip radius filtering for national businesses (insurance, auto parts chains).
+      // An unverified point says nothing about distance, so those listings stay searchable.
+      const skipRadius = ["insurance_provider", "auto_parts_new", "auto_parts_used"].includes(b.type);
+      const position = verifiedPosition(b);
+      if (!skipRadius && userLocation && position) {
+        if (haversineDistance(userLocation.lat, userLocation.lng, position[0], position[1]) > searchRadius) return false;
+      }
+      return true;
+    });
+  }, [businesses, isAdmin, search, userLocation, searchRadius]);
 
-    // Skip radius filtering for national businesses (insurance, auto parts chains)
-    const skipRadius = ["insurance_provider", "auto_parts_new", "auto_parts_used"].includes(b.type);
-    if (!skipRadius && userLocation && b.location_lat && b.location_lng) {
-      const dist = haversineDistance(userLocation.lat, userLocation.lng, b.location_lat, b.location_lng);
-      if (dist > searchRadius) return false;
-    }
-
-    return true;
-  });
-
-  const filtered = searchScopedBusinesses.filter((b) => {
+  // Memoized so that unrelated screen updates do not redraw the map and close an open popup.
+  const filtered = useMemo(() => searchScopedBusinesses.filter((b) => {
     const normalizedType = normalizeBusinessType(b.type);
     return normalizedType ? activeFilters.includes(normalizedType) : false;
-  });
+  }), [searchScopedBusinesses, activeFilters]);
+  const pinnedCount = filtered.filter((b) => verifiedPosition(b)).length;
 
   const toggleFilter = (filter: ServiceFilter) => {
     setActiveFilters((current) =>
@@ -318,160 +302,6 @@ const DiscoverPage = () => {
     setBusinesses((prev) => prev.map((b) => b.id === bizId ? { ...b, subscription_active: newVal, visible_on_map: newVal || ["parts_store", "auto_parts_new", "auto_parts_used", "insurance_provider"].includes(b.type) } : b));
     toast.success(newVal ? "Business now visible on map" : "Business hidden from map");
   };
-
-  const updateClusters = useRef<() => void>();
-
-  useEffect(() => {
-    if (!mapRef.current || mapInstanceRef.current) return;
-    const map = L.map(mapRef.current, { center: [39.8283, -98.5795], zoom: 4, zoomControl: false });
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/">CARTO</a>',
-      maxZoom: 19,
-    }).addTo(map);
-    L.control.zoom({ position: "topright" }).addTo(map);
-    displayLayerRef.current = L.layerGroup().addTo(map);
-    mapInstanceRef.current = map;
-
-    map.on('zoomend moveend', () => {
-      updateClusters.current?.();
-    });
-
-    return () => { map.remove(); mapInstanceRef.current = null; };
-  }, []);
-
-  const initialFitDoneRef = useRef(false);
-
-  useEffect(() => {
-    if (!displayLayerRef.current || !mapInstanceRef.current) return;
-    const map = mapInstanceRef.current;
-    const withCoords = filtered.filter((b) => b.location_lat && b.location_lng);
-
-    // Build markers for all filtered businesses
-    const markers: L.Marker[] = withCoords.map((biz) => {
-      const dotColor = getStatusColor(biz);
-      const icon = L.divIcon({
-        className: "",
-        html: `<div style="width:14px;height:14px;border-radius:50%;background:${dotColor};border:2px solid #0F172A;box-shadow:0 0 8px ${dotColor}80;"></div>`,
-        iconSize: [14, 14],
-        iconAnchor: [7, 7],
-      });
-      const marker = L.marker([biz.location_lat!, biz.location_lng!], { icon, title: biz.name, alt: biz.name });
-
-      marker.bindTooltip(textLabel(biz.name), {
-        permanent: true, direction: "top", offset: [0, -10], className: "dark-tooltip",
-      });
-
-      const address = formatAddress(biz);
-      const popup = document.createElement("div");
-      popup.style.fontFamily = "Inter, sans-serif";
-      popup.style.color = "#E2E8F0";
-
-      const name = document.createElement("strong");
-      name.textContent = biz.name;
-      popup.appendChild(name);
-      popup.appendChild(document.createElement("br"));
-
-      const type = document.createElement("span");
-      type.style.textTransform = "capitalize";
-      type.style.fontSize = "12px";
-      type.textContent = getBusinessTypeLabel(biz.type);
-      popup.appendChild(type);
-
-      if (address) {
-        popup.appendChild(document.createElement("br"));
-        const addressLine = document.createElement("a");
-        addressLine.href = formatDirectionsHref(address);
-        addressLine.target = "_blank";
-        addressLine.rel = "noopener noreferrer";
-        addressLine.setAttribute("aria-label", `Directions to ${biz.name}: ${address}`);
-        addressLine.style.color = "#0EA5E9";
-        addressLine.addEventListener("click", (event) => event.stopPropagation());
-        addressLine.style.fontSize = "11px";
-        addressLine.textContent = `📍 ${address}`;
-        popup.appendChild(addressLine);
-      }
-
-      if (biz.phone) {
-        const phoneHref = formatPhoneHref(biz.phone);
-        popup.appendChild(document.createElement("br"));
-        const phoneLink = document.createElement("a");
-        phoneLink.href = phoneHref;
-        phoneLink.target = "_top";
-        phoneLink.rel = "noopener noreferrer";
-        phoneLink.style.fontSize = "11px";
-        phoneLink.style.color = "#0EA5E9";
-        phoneLink.textContent = `📞 ${biz.phone}`;
-        phoneLink.addEventListener("click", (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          openExternalProtocol(phoneHref);
-        });
-        popup.appendChild(phoneLink);
-      }
-
-      if (biz.subscription_active) {
-        popup.appendChild(document.createElement("br"));
-        const premium = document.createElement("span");
-        premium.style.color = "#22C55E";
-        premium.style.fontSize = "11px";
-        premium.textContent = "★ Premium";
-        popup.appendChild(premium);
-      }
-
-      marker.bindPopup(popup, { className: "dark-popup" });
-      return marker;
-    });
-
-    allMarkersRef.current = markers;
-
-    // Custom clustering: grid-based with 10/11 threshold
-    const renderClusters = () => {
-      const layer = displayLayerRef.current!;
-      layer.clearLayers();
-      const zoom = map.getZoom();
-      const gridSize = 60; // pixels
-      const grid: Record<string, L.Marker[]> = {};
-
-      markers.forEach((m) => {
-        const point = map.project(m.getLatLng(), zoom);
-        const key = `${Math.floor(point.x / gridSize)}_${Math.floor(point.y / gridSize)}`;
-        if (!grid[key]) grid[key] = [];
-        grid[key].push(m);
-      });
-
-      Object.values(grid).forEach((group) => {
-        if (group.length <= 10) {
-          // Show individual markers
-          group.forEach((m) => m.addTo(layer));
-        } else {
-          // Show cluster icon at group center
-          const bounds = L.latLngBounds(group.map((m) => m.getLatLng()));
-          const center = bounds.getCenter();
-          const count = group.length;
-          const clusterIcon = L.divIcon({
-            html: `<div style="background:#0EA5E9;color:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid #0F172A;box-shadow:0 0 10px rgba(14,165,233,0.5);">${count}</div>`,
-            className: '',
-            iconSize: L.point(36, 36),
-          });
-          const clusterMarker = L.marker(center, { icon: clusterIcon });
-          clusterMarker.on('click', () => {
-            map.fitBounds(bounds, { padding: [40, 40] });
-          });
-          clusterMarker.addTo(layer);
-        }
-      });
-    };
-
-    updateClusters.current = renderClusters;
-    renderClusters();
-
-    // Only fit bounds on first load, not on filter toggles
-    if (!initialFitDoneRef.current && withCoords.length > 0) {
-      const bounds = L.latLngBounds(withCoords.map((b) => [b.location_lat!, b.location_lng!] as [number, number]));
-      mapInstanceRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
-      initialFitDoneRef.current = true;
-    }
-  }, [filtered]);
 
   const allFiltersActive = activeFilters.length === defaultActiveFilters.length;
 
@@ -539,8 +369,8 @@ const DiscoverPage = () => {
         </div>
 
         {/* Map container */}
-        <div className="relative mb-6">
-          <div ref={mapRef} className="relative h-64 overflow-hidden rounded-xl border border-border md:h-80 z-0" />
+        <div className="relative mb-2">
+          <ServiceMap listings={filtered} color={getStatusColor} typeLabel={(b) => getBusinessTypeLabel(b.type)} />
 
           <AnimatePresence>
             {showLegend && (
@@ -581,6 +411,11 @@ const DiscoverPage = () => {
             )}
           </AnimatePresence>
         </div>
+        {!loading && isAdmin && (
+          <p className="mb-4 text-xs text-muted-foreground" role="status">
+            {pinnedCount} of {filtered.length} listings are verified. Customers only see the verified ones.
+          </p>
+        )}
 
         <div className="space-y-3">
           {loading ? (
@@ -591,21 +426,16 @@ const DiscoverPage = () => {
             </p>
           ) : (
             filtered.map((biz) => (
-              <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} formatAddress={formatAddress} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} avgRating={reviewStats[biz.id]?.avg || 0} reviewCount={reviewStats[biz.id]?.count || 0} />
+              <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} onSetLocation={setLocating} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} avgRating={reviewStats[biz.id]?.avg || 0} reviewCount={reviewStats[biz.id]?.count || 0} />
             ))
           )}
         </div>
 
-        <style>{`
-          .dark-popup .leaflet-popup-content-wrapper { background: #1E293B; border: 1px solid #334155; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
-          .dark-popup .leaflet-popup-tip { background: #1E293B; border: 1px solid #334155; }
-          .dark-popup .leaflet-popup-content { margin: 10px 14px; color: #E2E8F0; }
-          .dark-tooltip { background: #0F172A !important; border: 1px solid #0EA5E9 !important; border-radius: 6px !important; color: #E2E8F0 !important; font-family: 'Rajdhani', sans-serif !important; font-weight: 600 !important; font-size: 11px !important; padding: 2px 8px !important; box-shadow: 0 2px 8px rgba(14,165,233,0.3) !important; }
-          .dark-tooltip::before { border-top-color: #0EA5E9 !important; }
-          .leaflet-control-zoom a { background: #1E293B !important; color: #E2E8F0 !important; border-color: #334155 !important; }
-          .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { background: transparent !important; }
-          .marker-cluster-small div, .marker-cluster-medium div, .marker-cluster-large div { background: transparent !important; }
-        `}</style>
+        <BusinessLocationDialog
+          business={locating}
+          onClose={() => setLocating(null)}
+          onSaved={(saved) => setBusinesses((current) => current.map((b) => (b.id === saved.id ? saved : b)))}
+        />
       </div>
       <Footer />
     </div>

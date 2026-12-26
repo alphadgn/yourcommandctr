@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Users, Trash2, Edit, X, Check, Building2, Plus, MapPin, Phone, Star, MessageSquare, Ban, RefreshCw, Eye } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
+import { lookupAddress } from "@/lib/geocode";
 import { supabase } from "@/integrations/supabase/client";
 import { Navigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -145,12 +146,24 @@ const AdminUsersPage = () => {
 
   const saveBizEdit = async () => {
     if (!editBizId) return;
+    const before = businesses.find((b) => b.id === editBizId);
+    const address = { street_address: editBizAddress, city: editBizCity, state: editBizState, zip_code: editBizZip };
+    const readdressed = !before || (Object.keys(address) as (keyof typeof address)[])
+      .some((key) => address[key].trim().toLowerCase() !== (before[key] ?? "").trim().toLowerCase());
+    // The database drops the old pin on a new address; a building match gives it a new one.
+    const position = readdressed ? await lookupAddress(address) : null;
     const { error } = await supabase.from("businesses").update({
       name: editBizName, phone: editBizPhone || null, street_address: editBizAddress || null,
       city: editBizCity || null, state: editBizState || null, zip_code: editBizZip || null,
+      ...(position && {
+        location_lat: position[0], location_lng: position[1],
+        location_source: "address_lookup", location_verified_at: new Date().toISOString(),
+      }),
     }).eq("id", editBizId);
     if (error) { toast.error(error.message); return; }
-    toast.success("Business updated"); setEditBizId(null); fetchData();
+    toast.success("Business updated");
+    if (readdressed && !position) toast.info("The new address has no confirmed map point. Set it from Discover with Set location.");
+    setEditBizId(null); fetchData();
   };
 
   const deleteBusiness = async (id: string) => {

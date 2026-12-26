@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { Building2 } from "lucide-react";
+import { lookupAddress } from "@/lib/geocode";
 
 const businessTypes = [
   { value: "dealer", label: "Dealer" },
@@ -22,8 +23,6 @@ const businessTypes = [
 const freeListingTypes = new Set(["parts_store", "auto_parts_new", "auto_parts_used", "insurance_provider"]);
 
 const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
-
-const GEOCODE_URL = "https://nominatim.openstreetmap.org/search";
 
 const RegisterBusinessPage = () => {
   const { user, role } = useAuth();
@@ -59,23 +58,8 @@ const RegisterBusinessPage = () => {
     }
     setLoading(true);
 
-    // Geocode the address to lat/lng
-    let lat: number | null = null;
-    let lng: number | null = null;
-    const addressParts = [form.street_address, form.city, form.state, form.zip_code].filter(Boolean);
-    if (addressParts.length >= 2) {
-      try {
-        const q = encodeURIComponent(addressParts.join(", "));
-        const res = await fetch(`${GEOCODE_URL}?q=${q}&format=json&limit=1`);
-        const data = await res.json();
-        if (data.length > 0) {
-          lat = parseFloat(data[0].lat);
-          lng = parseFloat(data[0].lon);
-        }
-      } catch {
-        console.warn("Geocoding failed, saving without coordinates");
-      }
-    }
+    // Pin only an exact building match; otherwise the listing is saved without a map point.
+    const position = await lookupAddress(form);
 
     const { error } = await supabase.from("businesses").insert({
       name: form.name.trim(),
@@ -86,15 +70,20 @@ const RegisterBusinessPage = () => {
       city: form.city.trim() || null,
       state: form.state.trim() || null,
       zip_code: form.zip_code.trim() || null,
-      location_lat: lat,
-      location_lng: lng,
+      ...(position && {
+        location_lat: position[0],
+        location_lng: position[1],
+        location_source: "address_lookup",
+        location_verified_at: new Date().toISOString(),
+      }),
       owner_id: user.id,
-    } as any);
+    });
     setLoading(false);
     if (error) {
       toast.error(error.message.includes("businesses_name_plain_text") ? "Business names can't contain < or >." : error.message);
     } else {
       toast.success("Business registered! Subscribe to appear on the map.");
+      if (!position) toast.info("We couldn't confirm the map point for this address. An administrator can set it.");
       navigate("/profile");
     }
   };

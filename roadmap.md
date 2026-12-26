@@ -36,3 +36,11 @@
 - [ ] Founder: set up two-step verification, then add the FOUNDER_USER_ID secret (user).
 - [ ] After user publishes and approves: apply supabase/release/phone_read_lock.sql.
 
+
+# Map, Join Auction and business search (2026-12-26, preview only)
+- [ ] Map: OpenStreetMap tiles with tile-failure notice; pin only verified points; branch chooser; admin correction form.
+- [ ] Customers see only verified listings (user's choice); administrators see all, marked unverified.
+- [ ] Join Auction viewer-only for every role; separate Host & Manage entry; server host grant needs hosting mode.
+- [ ] Profile: live search and ten-card scrolling list for All Businesses.
+- [ ] Tests, build, desktop and mobile preview checks; report unresolved listings.
+- [ ] After publish: require the hosting mode in media-token (remove the older-app fallback).

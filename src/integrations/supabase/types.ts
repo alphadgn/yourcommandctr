@@ -193,6 +193,8 @@ export type Database = {
           id: string
           location_lat: number | null
           location_lng: number | null
+          location_source: string | null
+          location_verified_at: string | null
           name: string
           open_days: string[] | null
           open_time: string | null
@@ -215,6 +217,8 @@ export type Database = {
           id?: string
           location_lat?: number | null
           location_lng?: number | null
+          location_source?: string | null
+          location_verified_at?: string | null
           name: string
           open_days?: string[] | null
           open_time?: string | null
@@ -236,6 +240,8 @@ export type Database = {
           id?: string
           location_lat?: number | null
           location_lng?: number | null
+          location_source?: string | null
+          location_verified_at?: string | null
           name?: string
           open_days?: string[] | null
           open_time?: string | null
