@@ -41,7 +41,7 @@ const HomePage = () => {
               <span className="text-gradient-primary">Command Center</span>
             </h1>
             <p className="mt-3 mx-auto max-w-lg text-sm text-muted-foreground md:text-base">
-              Discover services, bid on auctions, connect with dealers — all in one platform.
+              titles, towing, repair, lockouts, locksmiths, glass repair, mechanical repairs, tires, auto brokers, local auctions, dealerships, auto parts, new and used, insurance, and much more, all in one place
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
