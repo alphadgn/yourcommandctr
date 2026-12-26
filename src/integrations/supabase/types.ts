@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      auction_bid_totals: {
+        Row: {
+          bid_count: number
+          current_bid: number
+          updated_at: string
+          vehicle_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          bid_count?: number
+          current_bid?: number
+          updated_at?: string
+          vehicle_id: string
+        }
+        Update: {
+          bid_count?: number
+          current_bid?: number
+          updated_at?: string
+          vehicle_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_bid_totals_vehicle_id_fkey"
+            columns: ["vehicle_id"]
+            isOneToOne: true
+            referencedRelation: "vehicles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auctions: {
         Row: {
           created_at: string
@@ -635,6 +665,22 @@ export type Database = {
       }
     }
     Functions: {
+      create_auction_with_vehicle: {
+        Args: {
+          _condition: string
+          _description: string
+          _end_time: string
+          _make: string
+          _model: string
+          _start_time: string
+          _starting_price: number
+          _stream_url: string
+          _title: string
+          _vin: string
+          _year: number
+        }
+        Returns: string
+      }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
@@ -674,6 +720,10 @@ export type Database = {
           msg_id: number
           read_ct: number
         }[]
+      }
+      refresh_auction_bid_total: {
+        Args: { target_vehicle_id: string }
+        Returns: undefined
       }
     }
     Enums: {
