@@ -91,7 +91,7 @@ SELECT t.denied('anon cannot write', $$UPDATE public.businesses SET name = 'x'$$
 
 -- Reviews and replies
 SET ROLE authenticated;
-SELECT t.act('other');
+SELECT t.act('admin');
 INSERT INTO public.businesses (id, owner_id, type, name) VALUES (t.id('otherbiz'), t.id('other'), 'parts_store', 'Parts');
 SELECT t.act('customer');
 INSERT INTO t.ids VALUES ('review', gen_random_uuid()), ('otherreview', gen_random_uuid());
@@ -301,7 +301,7 @@ SELECT t.ok('a message cannot be backdated by editing', (SELECT content = 'edite
 SELECT t.act('admin');
 UPDATE public.messages SET created_at = '2000-01-01' WHERE id = t.id('msg');
 SELECT t.ok('an administrator cannot backdate a message either', (SELECT created_at > now() - interval '1 minute' FROM public.messages WHERE id = t.id('msg')));
-SELECT t.act('owner');
+SELECT t.act('admin');
 INSERT INTO public.businesses (id, owner_id, type, name) VALUES (t.id('tsbiz'), t.id('owner'), 'parts_store', 'Clock shop');
 SELECT t.act('other');
 INSERT INTO public.reviews (id, business_id, user_id, rating, created_at) VALUES (t.id('tsreview'), t.id('tsbiz'), t.id('other'), 4, '2000-01-01');
@@ -414,5 +414,20 @@ SET ROLE authenticated;
 SELECT t.act('other');
 SELECT t.rows('a current member can still edit their profile', format($$UPDATE public.profiles SET name = 'other' WHERE user_id = %L$$, t.id('other')), 1);
 SELECT t.rows('a current member can still upload a picture', format($$INSERT INTO storage.objects (bucket_id, name) VALUES ('avatars', %L)$$, t.id('other') || '/b.png'), 1);
+-- Free map categories are administrator-created; existing rows remain usable.
+SET ROLE authenticated;
+SELECT t.act('owner');
+SELECT t.denied('members cannot add free parts stores', format($q$INSERT INTO public.businesses(owner_id,type,name) VALUES (%L,'parts_store','x')$q$,t.id('owner')));
+SELECT t.denied('members cannot add free new-parts stores', format($q$INSERT INTO public.businesses(owner_id,type,name) VALUES (%L,'auto_parts_new','x')$q$,t.id('owner')));
+SELECT t.denied('members cannot add free used-parts stores', format($q$INSERT INTO public.businesses(owner_id,type,name) VALUES (%L,'auto_parts_used','x')$q$,t.id('owner')));
+SELECT t.denied('members cannot add free insurance listings', format($q$INSERT INTO public.businesses(owner_id,type,name) VALUES (%L,'insurance_provider','x')$q$,t.id('owner')));
+SELECT t.denied('members cannot convert a paid business into a free listing', format($q$UPDATE public.businesses SET type='insurance_provider' WHERE id=%L$q$,t.id('biz')));
+SELECT t.rows('existing free listing owner can still edit details', format($q$UPDATE public.businesses SET name='Clock shop revised' WHERE id=%L$q$,t.id('tsbiz')),1);
+SELECT t.denied('existing free listing cannot change into another free category', format($q$UPDATE public.businesses SET type='auto_parts_used' WHERE id=%L$q$,t.id('tsbiz')));
+SELECT t.act('admin');
+SELECT t.rows('administrator can add each free category', format($q$INSERT INTO public.businesses(owner_id,type,name) SELECT %L, category,'Admin listing' FROM unnest(ARRAY['parts_store','insurance_provider','auto_parts_new','auto_parts_used']) category$q$,t.id('other')),4);
+SELECT t.rows('administrator can convert a business to free category', format($q$UPDATE public.businesses SET type='parts_store' WHERE id=%L$q$,t.id('biz')),1);
+SET ROLE anon; SELECT t.act('nobody');
+SELECT t.ok('administrator-created free listing remains discoverable', (SELECT count(*) FROM public.businesses WHERE name='Admin listing')=4);
 RESET ROLE;
 \echo ALL AUTHORIZATION TESTS PASSED

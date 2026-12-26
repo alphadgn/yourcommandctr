@@ -19,12 +19,14 @@ const businessTypes = [
   { value: "insurance_provider", label: "Insurance Provider" },
 ];
 
+const freeListingTypes = new Set(["parts_store", "auto_parts_new", "auto_parts_used", "insurance_provider"]);
+
 const daysOfWeek = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
 const GEOCODE_URL = "https://nominatim.openstreetmap.org/search";
 
 const RegisterBusinessPage = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
@@ -49,6 +51,10 @@ const RegisterBusinessPage = () => {
     }
     if (!form.name.trim()) {
       toast.error("Business name is required");
+      return;
+    }
+    if (role !== "admin" && freeListingTypes.has(form.type)) {
+      toast.error("Only administrators can add free map listings.");
       return;
     }
     setLoading(true);
@@ -128,13 +134,14 @@ const RegisterBusinessPage = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">Business Type *</label>
+            <label htmlFor="business-type" className="block text-sm font-medium text-foreground mb-1">Business Type *</label>
             <select
+              id="business-type"
               value={form.type}
               onChange={(e) => update("type", e.target.value)}
               className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
             >
-              {businessTypes.map((t) => (
+              {businessTypes.filter((t) => role === "admin" || !freeListingTypes.has(t.value)).map((t) => (
                 <option key={t.value} value={t.value}>{t.label}</option>
               ))}
             </select>
