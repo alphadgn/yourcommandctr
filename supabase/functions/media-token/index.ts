@@ -1,4 +1,4 @@
-import { AccessToken, TrackSource } from 'npm:livekit-server-sdk@2.21.0';
+import { AccessToken, TrackSource, type ParticipantInfo } from 'npm:livekit-server-sdk@2.21.0';
 import { z } from 'npm:zod@3';
 import { backend, livekit, json, corsHeaders, endRoom, reconcile } from '../_shared/media.ts';
 import { auctionMediaAccess, mediaGrant, VOICE_CHANNELS } from '../_shared/media-policy.ts';
@@ -31,6 +31,8 @@ Deno.serve(async req=>{
    room=access.room; ttl=access.ttl; kind=access.host?'host':'viewer';
    identity=`${kind}-${auth.user.id}-${body.sessionId}`;
    if(access.host) {
+    let participants: ParticipantInfo[]; try {participants=await lk.rooms.listParticipants(room);} catch(e) {if((e as {code?:string}).code==='not_found')participants=[];else throw e;}
+    if(participants.some(p=>p.identity.startsWith('host-')&&p.identity!==identity)) return json({error:'Another host session is broadcasting. Stop it before opening another host tab.'},409);
     const {data:claim,error:claimError}=await db.rpc('claim_media_host',{p_auction_id:auction.id,p_user_id:auth.user.id,p_session_id:body.sessionId,p_identity:identity});
     if(claimError) return json({error:'Host authorization unavailable'},503);
     if(!claim) return json({error:'Another host session is active. Stop that session or wait for its reconnection grace period.'},409);
@@ -38,8 +40,8 @@ Deno.serve(async req=>{
   } else { room=`voice-${body.channel}`; kind='voice'; identity=`voice-${auth.user.id}-${body.sessionId}`; }
   await lk.rooms.createRoom({name:room,emptyTimeout:120,departureTimeout:120});
   const token=new AccessToken(lk.key,lk.secret,{identity,ttl});
-  const grant=mediaGrant(room,kind);
-  token.addGrant({...grant,...(grant.canPublishSources ? {canPublishSources:grant.canPublishSources.map(s=>s==='camera'?TrackSource.CAMERA:TrackSource.MICROPHONE)} : {})});
+  const {canPublishSources,...grant}=mediaGrant(room,kind);
+  token.addGrant({...grant,...(canPublishSources ? {canPublishSources:canPublishSources.map(s=>s==='camera'?TrackSource.CAMERA:TrackSource.MICROPHONE)} : {})});
   return json({url:lk.url,token:await token.toJwt(),identity,role:kind,room});
  } catch {return json({error:'Media service unavailable. Check LiveKit configuration or try again.'},503);}
 });

@@ -12,7 +12,7 @@ export function useLiveMedia(request: MediaRequest, userId: string | null, isHos
  const [status,setStatus]=useState('idle'); const [error,setError]=useState<string|null>(null);
  const [localStream,setLocalStream]=useState<MediaStream|null>(null); const [remoteStream,setRemoteStream]=useState<MediaStream|null>(null);
  const [viewerCount,setViewerCount]=useState(0); const [muted,setMuted]=useState(true); const [speakers,setSpeakers]=useState<string[]>([]);
- const [audioEnabled,setAudioEnabled]=useState(false);
+ const [audioEnabled,setAudioEnabled]=useState(false); const audioReady=useRef(false);
  const cleanup=useCallback(()=>{
   epoch.current++; busy.current=false;
   const room=roomRef.current; roomRef.current=null;
@@ -20,7 +20,7 @@ export function useLiveMedia(request: MediaRequest, userId: string | null, isHos
   if(room) {room.removeAllListeners(); void room.disconnect(true);}
   audioElements.current.forEach(el=>{el.pause(); el.srcObject=null; el.remove();}); audioElements.current.clear();
   if(microphoneOwner===owner.current) microphoneOwner=null;
-  setLocalStream(null);setRemoteStream(null);setViewerCount(0);setMuted(true);setAudioEnabled(false);setSpeakers([]);
+  setLocalStream(null);setRemoteStream(null);setViewerCount(0);setMuted(true);setAudioEnabled(false);audioReady.current=false;setSpeakers([]);
  },[]);
  useEffect(()=>{cleanup();setStatus(userId?'idle':'sign-in-required');setError(null);return cleanup;},[key,userId,cleanup]);
  const invoke=useCallback(async(action='join')=>{
@@ -60,7 +60,7 @@ export function useLiveMedia(request: MediaRequest, userId: string | null, isHos
     if(room.state===ConnectionState.Connected) setStatus(requestRef.current.kind==='voice'?'connected':hostVideo||viewerVideo?'live':'waiting-for-host');
    };
    room.on(RoomEvent.TrackSubscribed,(track,publication)=>{
-    if(requestRef.current.kind==='voice' && track.kind===Track.Kind.Audio) {const el=track.attach();el.muted=true;el.style.display='none';document.body.append(el);audioElements.current.set(publication.trackSid,el);}
+    if(requestRef.current.kind==='voice' && track.kind===Track.Kind.Audio) {const el=track.attach();el.muted=!audioReady.current;el.style.display='none';document.body.append(el);audioElements.current.set(publication.trackSid,el);}
     update();
    });
    room.on(RoomEvent.TrackUnsubscribed,(track,publication)=>{track.detach().forEach(el=>el.remove());audioElements.current.delete(publication.trackSid);update();});
@@ -72,8 +72,8 @@ export function useLiveMedia(request: MediaRequest, userId: string | null, isHos
    room.on(RoomEvent.MediaDevicesError,()=>{if(current())setError('Camera or microphone permission was denied or the device is unavailable.');});
    await room.connect(credentials.url,credentials.token);
    if(!current()){await room.disconnect(true);return false;}
-   if(isHost){setStatus('requesting-permission');await room.localParticipant.setCameraEnabled(true);if(!current())return false;await room.localParticipant.setMicrophoneEnabled(true);}
-   if(!current()){await room.disconnect(true);return false;}
+   if(isHost){setStatus('requesting-permission');await room.localParticipant.setCameraEnabled(true);if(!current()){room.localParticipant.trackPublications.forEach(p=>p.track?.stop());await room.disconnect(true);return false;}await room.localParticipant.setMicrophoneEnabled(true);}
+   if(!current()){room.localParticipant.trackPublications.forEach(p=>p.track?.stop());await room.disconnect(true);return false;}
    update();return true;
   }catch(e){
    if(attempt===epoch.current){cleanup();setStatus('error');setError(e instanceof DOMException ? e.name==='NotAllowedError'?'Allow camera and microphone access in browser settings.':e.name==='NotReadableError'?'Camera or microphone is already in use.':'Camera or microphone is unavailable.':e instanceof Error?e.message:'Media connection failed.');}
@@ -85,7 +85,7 @@ export function useLiveMedia(request: MediaRequest, userId: string | null, isHos
  const toggleMicrophone=useCallback(async()=>{const room=roomRef.current;if(!room)return;try{await room.localParticipant.setMicrophoneEnabled(!room.localParticipant.isMicrophoneEnabled);setMuted(!room.localParticipant.isMicrophoneEnabled);}catch{setError('Microphone access failed. Check permission or another app using it.');}},[]);
  const facing=useRef<'environment'|'user'>('environment');
  const switchCamera=useCallback(async()=>{const room=roomRef.current;if(!room)return;facing.current=facing.current==='environment'?'user':'environment';try{await room.localParticipant.setCameraEnabled(false);await room.localParticipant.setCameraEnabled(true,{facingMode:facing.current,resolution:VideoPresets.h720.resolution});}catch{setError('Unable to switch camera on this device.');}},[]);
- const enableAudio=useCallback(async()=>{const room=roomRef.current;if(!room)return;try{await room.startAudio();await Promise.all(Array.from(audioElements.current.values()).map(el=>{el.muted=false;return el.play();}));setAudioEnabled(true);}catch{setError('Tap Enable Sound again to allow audio playback.');}},[]);
+ const enableAudio=useCallback(async()=>{const room=roomRef.current;if(!room)return;try{await room.startAudio();await Promise.all(Array.from(audioElements.current.values()).map(el=>{el.muted=false;return el.play();}));audioReady.current=true;setAudioEnabled(true);}catch{setError('Tap Enable Sound again to allow audio playback.');}},[]);
  // Reconcile actual room publication independently of webhook delivery; never infer live from local preview.
  useEffect(()=>{if(!isHost||status!=='live')return;void invoke('status').catch(()=>undefined);const t=setInterval(()=>void invoke('status').catch(()=>undefined),30000);return()=>clearInterval(t);},[isHost,status,invoke]);
  useEffect(()=>{const unload=()=>{roomRef.current?.localParticipant.trackPublications.forEach(p=>p.track?.stop());void roomRef.current?.disconnect(true);};window.addEventListener('pagehide',unload);return()=>window.removeEventListener('pagehide',unload);},[]);
