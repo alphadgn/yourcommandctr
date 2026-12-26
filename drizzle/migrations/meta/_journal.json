@@ -50,6 +50,13 @@
       "when": 1798309677431,
       "tag": "0006_dealer_upcoming_auction_editing",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798317050649,
+      "tag": "0007_remaining_defensive_fixes",
+      "breakpoints": true
     }
   ]
 }

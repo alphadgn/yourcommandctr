@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
 import { formatPhoneHref, handleExternalProtocolClick, openExternalProtocol } from "@/lib/contactLinks";
 import BusinessReviews from "@/components/reviews/BusinessReviews";
+import { textLabel } from "@/lib/mapLabels";
 
 interface Business {
   id: string;
@@ -356,7 +357,7 @@ const DiscoverPage = () => {
       });
       const marker = L.marker([biz.location_lat!, biz.location_lng!], { icon });
 
-      marker.bindTooltip(biz.name, {
+      marker.bindTooltip(textLabel(biz.name), {
         permanent: true, direction: "top", offset: [0, -10], className: "dark-tooltip",
       });
 

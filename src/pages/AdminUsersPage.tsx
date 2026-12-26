@@ -164,9 +164,9 @@ const AdminUsersPage = () => {
     const { data, error } = await supabase.from("blacklisted_bidders").update({
       reinstated_at: new Date().toISOString(),
       reinstated_by: authUser?.id || null,
-    }).eq("id", blacklistId).select("id");
+    }).eq("id", blacklistId).is("reinstated_at", null).select("id");
     if (error) { toast.error(error.message); return; }
-    if (!data?.length) { toast.error("You can't lift your own bidding ban. Another administrator has to do it."); return; }
+    if (!data?.length) { toast.error("Nothing changed. You can't lift your own ban, and a lifted ban can't be changed."); fetchData(); return; }
     toast.success("Bidder reinstated");
     fetchData();
   };

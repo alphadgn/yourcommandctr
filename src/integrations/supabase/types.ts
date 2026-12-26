@@ -826,6 +826,15 @@ export type Database = {
         }
         Returns: number
       }
+      my_profile: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          business_name: string
+          name: string
+          phone: string
+        }[]
+      }
       place_bid_atomic: {
         Args: { p_amount: number; p_user_id: string; p_vehicle_id: string }
         Returns: string

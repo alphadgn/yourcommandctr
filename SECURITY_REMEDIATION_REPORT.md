@@ -61,7 +61,7 @@ Updated functions deployed: stripe-webhook, create-checkout, customer-portal, me
 - Browser checks against simulated HTTP records exercised the actual Auctions screen: open/save, reduced price rendering, server conflict, first bid, live, ended, revoked, unrelated, admin and mobile form. No live record was altered by browser tests.
 - The final platform typecheck passed and the production frontend build passed. Existing bundle-size advisory remains. No frontend publication, real emails or payments occurred.
 
-### Current scanner results and limitations
+### Scanner results at that time (superseded by the section below)
 
 - The basic database security scan rerun after this refinement returned **no findings**. This does not clear deep-code findings.
 - The completed prior deep scan lists **14 entries**, is marked out of date, and did not include this refinement. The sale-terms finding is no longer listed. No findings were suppressed or manually cleared.
@@ -69,3 +69,77 @@ Updated functions deployed: stripe-webhook, create-checkout, customer-portal, me
 - Live metadata and local tests contradict the old-snapshot role-lookup and email-RPC entries: anonymous execution is revoked, authenticated email execution is revoked, and role lookup is self-only. Those entries remain listed pending refreshed scanner verification, not suppression.
 - The other newly reported findings were not silently changed during this narrowly scoped dealer-edit refinement. Several describe intended administration/owner-read capabilities and need an access-policy decision; others require separate defensive work, notably map tooltip escaping and timestamp integrity. The project is not claimed clean.
 - Genuine separate-account/device acceptance, funded bidding, physical LiveKit behavior, actual email delivery and real Stripe lifecycle were not exercised. Safe tests used synthetic data and local database stubs. No approvals for this refinement are pending; public frontend publication remains prohibited.
+
+
+## Remaining defensive fixes, December 26, 2026
+
+No public frontend publish. No records, tables or columns removed. No real payments or emails, no offensive testing, no secrets or personal data printed.
+
+### Applied to the live backend (shared by preview and the public site)
+
+- Migration `0007_remaining_defensive_fixes` (forward only).
+- Server functions redeployed: media-token, media-cleanup, livekit-webhook.
+
+### In preview only, takes effect on the public site after publishing
+
+- Map labels are drawn as text.
+- The app reads your own private profile through `my_profile()`.
+- Clearer messages for an already-lifted ban and for a business name containing `<` or `>`.
+
+### Proposed, not applied
+
+- `supabase/tests/security/proposed_profile_phone_lock.sql`: stops administrators (and every direct table read) reading `profiles.phone`. The published frontend reads the owner's phone from the table, so applying it now would break profile loading there. Apply it through a migration after publishing. Rehearsed locally: the full test suite passes with it.
+
+### The 14 entries in the current deep scan (dated 18:22 UTC, before these fixes)
+
+| # | Entry | Status | Evidence |
+|---|---|---|---|
+| 1 | Admin reads private profile details | **Partly fixed** | Live: location columns unreadable by app users. Phone remains readable until the proposed lock is applied after publishing. |
+| 2 | Anyone can check admin roles | Already fixed, verified | Live: signed-out execute false; function answers only for the caller. Local: "user cannot discover who is admin", "anon cannot look up roles". |
+| 3 | Reply dates can be falsified | Fixed | Live trigger `set_review_response_timestamps`. Local: "a reply date cannot be chosen or changed". Review dates covered too. |
+| 4 | Dealers link bidders to offers | Fixed | Live policy: own bids, admin, or the winning bid on the dealer's own ended auction. Local: bidder-visibility checks before and after the end. |
+| 5 | Former hosts view hidden auctions | Fixed | Live policy has no creator exception. Local: "a former host loses the hidden auction and its data". |
+| 6 | Members can backdate messages | Fixed | Live trigger `set_message_timestamps`. Local: send, edit and admin-edit cases. |
+| 7 | Hidden auction broadcast details | Fixed | Live policy follows auction visibility; suspended auctions get no viewer or host token. Local: signed-out and former-host checks; app test for the token rule. |
+| 8 | Code injection through map labels | Fixed in preview; **blocked on the public site** | Preview browser check: markup shows as text. Live constraint rejects `<` and `>` in business names (0 existing names contain them), closing the published map's path. Publish to ship the text-only label. |
+| 9 | Delete queued email | Already fixed, verified | Live: signed-out and signed-in execute false, service only. Local: "user cannot delete queued mail". |
+| 10 | Read queued email | Already fixed, verified | Same grants. Local: "anon cannot read queue", "user cannot read queue". |
+| 11 | Admin awards own business premium | Fixed | Live trigger refuses create, switch-on and take-over. Local: five admin cases. |
+| 12 | Reinstatement records overwritten | Fixed | Database stamps who and when once; no rewrite or delete by app users. Local: eight ban-history checks. |
+| 13 | Hidden auction bid totals | Fixed | Live policy follows auction visibility. Local: hidden and restored cases. |
+| 14 | Remove queued email (move to dead letters) | Already fixed, verified | Live: signed-out and signed-in execute false. Local: "user cannot move queued mail". |
+
+No entry was ignored, suppressed or manually marked fixed. The deep scan is the independent re-check.
+
+### Earlier rounds
+
+The first deep scan's 22 code and 11 database entries are not retained one by one (the scanner keeps only its latest results), so they are reconciled by the categories recorded then. All were re-exercised by the local suite on the migrations replayed through 0007.
+
+| Category | Current evidence |
+|---|---|
+| Email queue functions and overloads, fixed search_path | Live grants above; local queue tests |
+| Subscription, premium, badges | Local owner, billing and admin tests |
+| Dealer approval, hosting, revocation, media tokens | Local revocation tests; app tests |
+| Sale terms and bid manipulation | Local editing and concurrency tests |
+| Self-unban | Local ban tests |
+| Role lookup | Entry 2 |
+| Business visibility expiry, reply binding | Local tests |
+| Bank secrets, removed collaborators, avatar listing | Local tests |
+| Public read policies | Narrowed further by entries 4, 5, 7, 13 |
+| Log redaction, redirect origins | App tests; unchanged |
+| April findings: public bids, self-assigned admin, private channels, public messages, client-set subscription | Covered by the rows above and the live policies |
+
+### Verification
+
+- 63 app tests passed. 136 local authorization and concurrency checks passed, also with the proposed phone lock. Typecheck and production build passed.
+- Preview, signed in as the administrator, read-only: owner-only profile read returned one row, user list loaded, map label showed markup as text with stubbed map data, no failed requests.
+- Unauthenticated media-token and media-cleanup calls returned 401. Record counts after the migration: 335 businesses (267 premium), 1 message, 3 profiles, 3 roles.
+- Basic security scan: no findings. Database advisor: three signed-in security-definer notices (`has_role`, `create_auction_with_vehicle`, `my_profile`, each limited to the caller or validating the caller's role) and three deliberately server-only tables. Performance advisories were not addressed.
+
+### Outstanding and behaviour changes
+
+- Publish, then apply the phone lock.
+- Administrators can no longer switch premium on for businesses they own. National parts and insurance listings stay on the map regardless; a hidden listing in another category cannot be re-listed by its admin owner.
+- Dealers can read only the winner's account identifier after the end; the app has no winner screen.
+- Noticed, not changed: an administrator's edit of another member's name does not save (no such permission exists), and ordinary members cannot read each other's names, so chat and reviews show a placeholder. Any owner can change a listing to a category that is shown free.
+- Unverified: live payments, email delivery, funded bidding, physical-device video, and the existing dealer account's historical approval.

@@ -7,3 +7,5 @@
 - Payment webhooks must use a signed event or retrieve the event from Stripe and reconcile current provider state; redirects use configured origins. This prevents forged subscriptions and redirect poisoning.
 
 - Dealer auction edits and bid placement must serialize on the same auction row, with wall-clock checks after locking; keep the authenticated client and invoker triggers so ownership/role policies remain authoritative. This prevents concurrent bidding from bypassing the pre-start, no-bids editing window.
+- `profiles` uses column-level read grants and private fields are read through owner-only `my_profile()`; grant new columns explicitly. Row rules cannot hide a column from administrators.
+- Auction child data (broadcasts, bid totals) takes its visibility from the `auctions` policy, never `USING (true)`. This keeps hidden auctions hidden in one place.

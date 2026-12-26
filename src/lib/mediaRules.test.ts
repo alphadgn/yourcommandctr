@@ -8,6 +8,7 @@ describe('media authorization rules',()=>{
  it('only the stored auction creator is a host',()=>{expect(auctionMediaAccess(auction,'owner',now).host).toBe(true);expect(auctionMediaAccess(auction,'viewer',now).host).toBe(false);});
  it('rooms are isolated by auction id',()=>{expect(auctionMediaAccess(auction,'owner',now).room).toBe('auction-a');expect(auctionMediaAccess({...auction,id:'b'},'owner',now).room).toBe('auction-b');});
  it.each(['ended','cancelled','canceled'])('rejects %s auctions',(status)=>{expect(()=>auctionMediaAccess({...auction,status},'owner',now)).toThrow('ended');});
+ it('gives no media access to a suspended auction, the host included',()=>{expect(()=>auctionMediaAccess({...auction,host_suspended:true},'owner',now)).toThrow('not available');expect(()=>auctionMediaAccess({...auction,host_suspended:true},'viewer',now)).toThrow('not available');});
  it('rejects elapsed deadlines regardless of status',()=>{expect(()=>auctionMediaAccess(auction,'owner',Date.parse(auction.end_time))).toThrow('ended');});
  it('rejects auctions before the scheduled start',()=>{expect(()=>auctionMediaAccess(auction,'owner',Date.parse(auction.start_time)-1)).toThrow('not started');});
  it.each(['none','external'])('rejects %s media modes',(stream_mode)=>{expect(()=>auctionMediaAccess({...auction,stream_mode},'owner',now)).toThrow('camera');});

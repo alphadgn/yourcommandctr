@@ -19,7 +19,7 @@ Deno.serve(async req=>{
   // Removed accounts (no role left) get no media access. Stopping a broadcast stays allowed.
   if((body.kind==='voice' || body.action==='join') && !(await rolesOf(db,auth.user.id)).length) return json({error:'Your account access has been removed.'},403);
   if(body.kind==='auction') {
-   const {data:auction,error}=await db.from('auctions').select('id,creator_id,status,start_time,end_time,stream_mode,stream_url').eq('id',body.auctionId).maybeSingle();
+   const {data:auction,error}=await db.from('auctions').select('id,creator_id,status,start_time,end_time,stream_mode,stream_url,host_suspended').eq('id',body.auctionId).maybeSingle();
    if(error) return json({error:'Auction lookup failed'},503); if(!auction) return json({error:'Auction not found'},404);
    const host=auction.creator_id===auth.user.id;
    if(body.action==='stop') {

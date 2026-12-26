@@ -29,7 +29,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const fetchUserData = async (userId: string) => {
     const [profileRes, roleRes] = await Promise.all([
-      supabase.from("profiles").select("name, business_name, avatar_url, phone").eq("user_id", userId).single(),
+      // Owner-only read path: private profile fields are not read from the table.
+      supabase.rpc("my_profile").maybeSingle(),
       supabase.from("user_roles").select("role").eq("user_id", userId).single(),
     ]);
     if (profileRes.data) setProfile(profileRes.data);

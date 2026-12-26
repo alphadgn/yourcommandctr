@@ -86,7 +86,7 @@ const RegisterBusinessPage = () => {
     } as any);
     setLoading(false);
     if (error) {
-      toast.error(error.message);
+      toast.error(error.message.includes("businesses_name_plain_text") ? "Business names can't contain < or >." : error.message);
     } else {
       toast.success("Business registered! Subscribe to appear on the map.");
       navigate("/profile");

@@ -17,14 +17,14 @@ export async function rolesOf(db: ReturnType<typeof backend>, userId: string) {
 }
 export async function reconcile(auctionId: string, db = backend(), rooms = livekit().rooms) {
  const started = new Date().toISOString();
- const { data: auction, error } = await db.from('auctions').select('id,creator_id,status,start_time,end_time,stream_mode').eq('id',auctionId).maybeSingle();
+ const { data: auction, error } = await db.from('auctions').select('id,creator_id,status,start_time,end_time,stream_mode,host_suspended').eq('id',auctionId).maybeSingle();
  if (error) throw new Error('Auction lookup failed'); if (!auction) return;
  const { data: lease, error: leaseError } = await db.from('media_host_leases').select('*').eq('auction_id',auctionId).maybeSingle();
  if (leaseError) throw new Error('Host lookup failed');
  let participants: ParticipantInfo[];
  try { participants = await rooms.listParticipants(`auction-${auctionId}`); }
  catch (e) { if ((e as {code?:string}).code === 'not_found') participants = []; else throw new Error('LiveKit room lookup failed'); }
- const eligible = !['ended','cancelled','canceled'].includes(auction.status) && Date.parse(auction.start_time)<=Date.now() && Date.parse(auction.end_time)>Date.now() && auction.stream_mode==='webrtc' && isApprovedHost(await rolesOf(db,auction.creator_id));
+ const eligible = !auction.host_suspended && !['ended','cancelled','canceled'].includes(auction.status) && Date.parse(auction.start_time)<=Date.now() && Date.parse(auction.end_time)>Date.now() && auction.stream_mode==='webrtc' && isApprovedHost(await rolesOf(db,auction.creator_id));
  const host = lease && participants.find(p=>p.identity===lease.identity && lease.user_id===auction.creator_id);
  const active = Boolean(eligible && host?.tracks.some((t: TrackInfo)=>t.source===TrackSource.CAMERA && !t.muted));
  const { error: writeError } = await db.from('auction_broadcasts').upsert({ auction_id:auctionId,active,viewer_count:eligible ? participants.filter(p=>p.identity!==lease?.identity).length : 0,updated_at:started });

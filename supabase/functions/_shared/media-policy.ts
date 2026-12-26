@@ -1,7 +1,8 @@
 export const VOICE_CHANNELS = ['general', 'auctions', 'deals', 'help', 'off-topic'] as const;
 export const isApprovedHost = (roles: readonly { role: string }[] | null | undefined) => Boolean(roles?.some(r => r.role === 'dealer' || r.role === 'admin'));
-export type AuctionMediaRow = { id: string; creator_id: string; status: string; start_time: string; end_time: string; stream_mode?: string | null; stream_url?: string | null };
+export type AuctionMediaRow = { id: string; creator_id: string; status: string; start_time: string; end_time: string; stream_mode?: string | null; stream_url?: string | null; host_suspended?: boolean | null };
 export function auctionMediaAccess(auction: AuctionMediaRow, userId: string, now = Date.now()) {
+  if (auction.host_suspended) throw new Error('Auction is not available');
   if (['ended', 'cancelled', 'canceled'].includes(auction.status) || !Number.isFinite(Date.parse(auction.end_time)) || Date.parse(auction.end_time) <= now) throw new Error('Auction has ended or been cancelled');
   if (!Number.isFinite(Date.parse(auction.start_time)) || Date.parse(auction.start_time) > now) throw new Error('Auction has not started');
   if ((auction.stream_mode ?? (auction.stream_url ? 'external' : 'webrtc')) !== 'webrtc') throw new Error('Auction does not use a camera broadcast');
