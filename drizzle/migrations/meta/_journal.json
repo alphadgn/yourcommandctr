@@ -15,6 +15,13 @@
       "when": 1798292669392,
       "tag": "0001_apply_existing_auction_creation",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798292698901,
+      "tag": "0002_apply_existing_stream_mode",
+      "breakpoints": true
     }
   ]
 }
