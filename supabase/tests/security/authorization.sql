@@ -233,8 +233,17 @@ INSERT INTO public.blacklisted_bidders (user_id, reason) VALUES (t.id('admin'), 
 SET ROLE authenticated;
 SELECT t.act('admin');
 SELECT t.rows('admin cannot lift own ban', format($$UPDATE public.blacklisted_bidders SET reinstated_at = now() WHERE user_id = %L$$, t.id('admin')), 0);
-SELECT t.rows('admin cannot delete own ban', format($$DELETE FROM public.blacklisted_bidders WHERE user_id = %L$$, t.id('admin')), 0);
-SELECT t.rows('admin can reinstate someone else', format($$UPDATE public.blacklisted_bidders SET reinstated_at = now() WHERE user_id = %L$$, t.id('customer')), 1);
+SELECT t.denied('admin cannot delete own ban', format($$DELETE FROM public.blacklisted_bidders WHERE user_id = %L$$, t.id('admin')));
+SELECT t.denied('a ban cannot be rewritten', format($$UPDATE public.blacklisted_bidders SET reason = 'x' WHERE user_id = %L$$, t.id('customer')), 'cannot be rewritten');
+SELECT t.rows('admin can reinstate someone else', format($$UPDATE public.blacklisted_bidders SET reinstated_at = '2000-01-01', reinstated_by = %L WHERE user_id = %L$$, t.id('other'), t.id('customer')), 1);
+SELECT t.ok('the database stamps who reinstated and when', (SELECT reinstated_by = t.id('admin') AND reinstated_at > now() - interval '1 minute'
+  FROM public.blacklisted_bidders WHERE user_id = t.id('customer')));
+SELECT t.denied('a reinstatement cannot be overwritten', format($$UPDATE public.blacklisted_bidders SET reinstated_at = now() WHERE user_id = %L$$, t.id('customer')), 'already been lifted');
+SELECT t.denied('a reinstatement cannot be undone', format($$UPDATE public.blacklisted_bidders SET reinstated_at = NULL WHERE user_id = %L$$, t.id('customer')), 'already been lifted');
+SELECT t.denied('reinstatement history cannot be deleted', format($$DELETE FROM public.blacklisted_bidders WHERE user_id = %L$$, t.id('customer')));
+INSERT INTO public.blacklisted_bidders (user_id, reason, reinstated_at, reinstated_by) VALUES (t.id('other'), 'funds', '2000-01-01', t.id('other'));
+SELECT t.ok('a new ban cannot arrive already lifted', (SELECT reinstated_at IS NULL AND reinstated_by IS NULL
+  FROM public.blacklisted_bidders WHERE user_id = t.id('other')));
 
 -- Bank connection secrets
 RESET ROLE;
@@ -278,5 +287,108 @@ SELECT t.ok('signed-out visitors cannot list avatars', (SELECT count(*) FROM sto
 SET ROLE authenticated;
 SELECT t.act('customer');
 SELECT t.ok('a user lists only their own avatar', (SELECT count(*) FROM storage.objects) = 1);
+RESET ROLE;
+-- Server-controlled timestamps
+RESET ROLE;
+INSERT INTO public.user_roles (user_id, role) VALUES (t.id('customer'), 'customer');
+INSERT INTO t.ids VALUES ('msg', gen_random_uuid()), ('tsreview', gen_random_uuid()), ('tsreply', gen_random_uuid()), ('tsbiz', gen_random_uuid());
+SET ROLE authenticated;
+SELECT t.act('customer');
+INSERT INTO public.messages (id, user_id, channel, content, created_at, updated_at) VALUES (t.id('msg'), t.id('customer'), 'general', 'old', '2000-01-01', '2000-01-01');
+SELECT t.ok('a message cannot be backdated when sent', (SELECT created_at > now() - interval '1 minute' AND updated_at > now() - interval '1 minute' FROM public.messages WHERE id = t.id('msg')));
+UPDATE public.messages SET created_at = '2000-01-01', content = 'edited' WHERE id = t.id('msg');
+SELECT t.ok('a message cannot be backdated by editing', (SELECT content = 'edited' AND created_at > now() - interval '1 minute' FROM public.messages WHERE id = t.id('msg')));
+SELECT t.act('admin');
+UPDATE public.messages SET created_at = '2000-01-01' WHERE id = t.id('msg');
+SELECT t.ok('an administrator cannot backdate a message either', (SELECT created_at > now() - interval '1 minute' FROM public.messages WHERE id = t.id('msg')));
+SELECT t.act('owner');
+INSERT INTO public.businesses (id, owner_id, type, name) VALUES (t.id('tsbiz'), t.id('owner'), 'parts_store', 'Clock shop');
+SELECT t.act('other');
+INSERT INTO public.reviews (id, business_id, user_id, rating, created_at) VALUES (t.id('tsreview'), t.id('tsbiz'), t.id('other'), 4, '2000-01-01');
+SELECT t.ok('a review cannot be backdated', (SELECT created_at > now() - interval '1 minute' FROM public.reviews WHERE id = t.id('tsreview')));
+SELECT t.act('owner');
+INSERT INTO public.review_responses (id, review_id, responder_id, response, created_at) VALUES (t.id('tsreply'), t.id('tsreview'), t.id('owner'), 'ok', '2000-01-01');
+UPDATE public.review_responses SET created_at = '2001-01-01' WHERE id = t.id('tsreply');
+SELECT t.ok('a reply date cannot be chosen or changed', (SELECT created_at > now() - interval '1 minute' FROM public.review_responses WHERE id = t.id('tsreply')));
+
+-- Administrators and premium placement on their own businesses
+SELECT t.act('admin');
+INSERT INTO t.ids VALUES ('adminbiz', gen_random_uuid()), ('clientbiz', gen_random_uuid());
+SELECT t.denied('admin cannot create an own premium business', format($$INSERT INTO public.businesses (owner_id, type, name, subscription_active) VALUES (%L, 'repair', 'x', true)$$, t.id('admin')), 'business you own');
+INSERT INTO public.businesses (id, owner_id, type, name) VALUES (t.id('adminbiz'), t.id('admin'), 'repair', 'Admin shop');
+SELECT t.denied('admin cannot award own business premium', format($$UPDATE public.businesses SET subscription_active = true WHERE id = %L$$, t.id('adminbiz')), 'business you own');
+INSERT INTO public.businesses (id, owner_id, type, name, subscription_active) VALUES (t.id('clientbiz'), t.id('owner'), 'repair', 'Client shop', true);
+SELECT t.denied('admin cannot take over a premium business', format($$UPDATE public.businesses SET owner_id = %L WHERE id = %L$$, t.id('admin'), t.id('clientbiz')), 'business you own');
+RESET ROLE;
+UPDATE public.businesses SET subscription_active = true WHERE id = t.id('adminbiz');
+SET ROLE authenticated;
+SELECT t.act('admin');
+SELECT t.rows('admin can still edit an own premium business', format($$UPDATE public.businesses SET name = 'Admin shop 2' WHERE id = %L$$, t.id('adminbiz')), 1);
+SELECT t.rows('admin can still switch own premium off', format($$UPDATE public.businesses SET subscription_active = false WHERE id = %L$$, t.id('adminbiz')), 1);
+
+-- Business names are text, not markup
+SELECT t.act('owner');
+SELECT t.denied('a business name cannot contain markup', format($$INSERT INTO public.businesses (owner_id, type, name) VALUES (%L, 'repair', '<img src=x>')$$, t.id('owner')), '23514');
+
+-- Private profile fields
+SELECT t.act('admin');
+SELECT t.denied('admin cannot read profile locations', $$SELECT location_lat, location_lng FROM public.profiles$$);
+SELECT t.ok('admin can still list member names', (SELECT count(*) FROM (SELECT user_id, name FROM public.profiles) p) > 1);
+SELECT t.act('owner');
+UPDATE public.profiles SET phone = '555-0100' WHERE user_id = t.id('owner');
+SELECT t.ok('owner reads own phone through the owner-only path', (SELECT count(*) = 1 AND min(phone) = '555-0100' FROM public.my_profile()));
+SELECT t.act('other');
+SELECT t.ok('another member gets only their own profile', (SELECT count(*) = 1 AND min(name) = 'other' FROM public.my_profile()));
+SET ROLE anon; SELECT t.act('nobody');
+SELECT t.denied('signed-out visitors cannot call the profile path', $$SELECT * FROM public.my_profile()$$);
+
+-- Hidden auctions and bidder identities
+RESET ROLE;
+INSERT INTO t.ids VALUES ('sale', gen_random_uuid()), ('salecar', gen_random_uuid());
+INSERT INTO public.auctions (id, creator_id, title, start_time, end_time, status, starting_price)
+  VALUES (t.id('sale'), t.id('dealer'), 'sale', now() - interval '1 hour', now() + interval '1 day', 'live', 100);
+INSERT INTO public.vehicles (id, auction_id, make, model, year) VALUES (t.id('salecar'), t.id('sale'), 'Ford', 'F150', 2020);
+INSERT INTO public.bids (user_id, vehicle_id, amount) VALUES (t.id('customer'), t.id('salecar'), 150);
+INSERT INTO public.bids (user_id, vehicle_id, amount) VALUES (t.id('other'), t.id('salecar'), 200);
+INSERT INTO public.auction_broadcasts (auction_id, active, viewer_count) VALUES (t.id('sale'), true, 3);
+SET ROLE authenticated;
+SELECT t.act('dealer');
+SELECT t.ok('dealer sees no bidder while the auction runs', (SELECT count(*) FROM public.bids WHERE vehicle_id = t.id('salecar')) = 0);
+SELECT t.ok('dealer still sees count and price', (SELECT bid_count = 2 AND current_bid = 200 FROM public.auction_bid_totals WHERE vehicle_id = t.id('salecar')));
+SELECT t.act('customer');
+SELECT t.ok('a bidder sees only own bid', (SELECT count(*) = 1 AND min(amount) = 150 FROM public.bids WHERE vehicle_id = t.id('salecar')));
+SELECT t.act('admin');
+SELECT t.ok('admin sees every bid', (SELECT count(*) FROM public.bids WHERE vehicle_id = t.id('salecar')) = 2);
+RESET ROLE;
+UPDATE public.auctions SET status = 'ended', end_time = now() - interval '1 second' WHERE id = t.id('sale');
+SET ROLE authenticated;
+SELECT t.act('dealer');
+SELECT t.ok('after the end the dealer sees only the winning bid', (SELECT count(*) = 1 AND bool_and(user_id = t.id('other')) FROM public.bids WHERE vehicle_id = t.id('salecar')));
+SELECT t.act('dealer2');
+SELECT t.ok('an unrelated dealer sees no winner', (SELECT count(*) FROM public.bids WHERE vehicle_id = t.id('salecar')) = 0);
+RESET ROLE;
+UPDATE public.auctions SET status = 'live', end_time = now() + interval '1 day' WHERE id = t.id('sale');
+UPDATE public.user_roles SET role = 'customer' WHERE user_id = t.id('dealer');
+SET ROLE authenticated;
+SELECT t.act('dealer');
+SELECT t.ok('a former host loses the hidden auction and its data',
+  (SELECT count(*) FROM public.auctions WHERE id = t.id('sale')) = 0
+  AND (SELECT count(*) FROM public.vehicles WHERE id = t.id('salecar')) = 0
+  AND (SELECT count(*) FROM public.auction_broadcasts WHERE auction_id = t.id('sale')) = 0
+  AND (SELECT count(*) FROM public.auction_bid_totals WHERE vehicle_id = t.id('salecar')) = 0);
+SET ROLE anon; SELECT t.act('nobody');
+SELECT t.ok('the public sees no broadcast or totals for a hidden auction',
+  (SELECT count(*) FROM public.auction_broadcasts) = 0
+  AND (SELECT count(*) FROM public.auction_bid_totals WHERE vehicle_id = t.id('salecar')) = 0);
+SET ROLE authenticated;
+SELECT t.act('admin');
+SELECT t.ok('admin still oversees a hidden auction',
+  (SELECT count(*) FROM public.auctions WHERE id = t.id('sale')) = 1
+  AND (SELECT count(*) FROM public.auction_broadcasts WHERE auction_id = t.id('sale')) = 1);
+UPDATE public.user_roles SET role = 'dealer' WHERE user_id = t.id('dealer');
+SET ROLE anon; SELECT t.act('nobody');
+SELECT t.ok('a restored host''s broadcast and totals are public again',
+  (SELECT count(*) FROM public.auction_broadcasts) = 1
+  AND (SELECT count(*) FROM public.auction_bid_totals WHERE vehicle_id = t.id('salecar')) = 1);
 RESET ROLE;
 \echo ALL AUTHORIZATION TESTS PASSED

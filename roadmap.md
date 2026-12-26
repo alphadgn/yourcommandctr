@@ -19,3 +19,9 @@
 - [x] Verify original security hardening was applied and apply forward dealer editing guards.
 - [x] Add price/schedule editing UI and verify allowed and locked states.
 - [x] Run authorization, concurrency and application tests, check build, and report scanner results.
+
+# Remaining defensive fixes (2026-12-26)
+- [ ] Map labels, server timestamps, ban history, self-premium, profile/bidder privacy, hidden auction access.
+- [ ] Local regression tests, typecheck, build, basic scan, report reconciliation.
+- [ ] Deep scan re-run (needs the Lovable editor).
+- [ ] After user publishes: apply the profile phone read lock (SQL in the security report).
