@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { usePlaidLink } from "react-plaid-link";
 import { Car, Clock, Gavel, Users, Plus, X, Camera, Image, Wallet, AlertTriangle, Ban, Wifi, WifiOff, Loader2, Link } from "lucide-react";
 import { BackButton } from "@/components/layout/BackButton";
+import { AuctionTermsEditor } from "@/components/auctions/AuctionTermsEditor";
 import { AuctionStreamPanel } from "@/components/auctions/AuctionStreamPanel";
 import Footer from "@/components/layout/Footer";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,6 +23,8 @@ type StreamMode = "none" | "webrtc" | "external";
 type AuctionView = {
   id: string;
   creatorId: string;
+  hostSuspended: boolean;
+  bidStatsKnown: boolean;
   title: string;
   description: string | null;
   startTime: string;
@@ -161,6 +164,7 @@ const AuctionsPage = () => {
 
     const auctionIds = auctionRows.map((auction) => auction.id);
     let vehicles: VehicleRow[] = [];
+    let bidStatsKnown = true;
     let bidStats: {
       vehicle_id: string;
       bid_count: number;
@@ -188,6 +192,7 @@ const AuctionsPage = () => {
           .select("vehicle_id, bid_count, current_bid")
           .in("vehicle_id", vehicleIds);
         if (!statsError) bidStats = statsRows;
+        else bidStatsKnown = false;
       }
     }
 
@@ -203,6 +208,8 @@ const AuctionsPage = () => {
       return {
         id: auction.id,
         creatorId: auction.creator_id,
+        hostSuspended: auction.host_suspended,
+        bidStatsKnown,
         title: auction.title,
         description: auction.description,
         startTime: auction.start_time,
@@ -219,7 +226,7 @@ const AuctionsPage = () => {
         make: vehicle?.make ?? null,
         model: vehicle?.model ?? null,
         condition: vehicle?.condition ?? null,
-        bids: Number(stats?.bid_count ?? 0),
+        bids: vehicles.filter((v) => v.auction_id === auction.id).reduce((count, v) => count + Number(bidStats.find((row) => row.vehicle_id === v.id)?.bid_count ?? 0), 0),
         startingPrice,
         price: Math.max(startingPrice, Number(stats?.current_bid ?? 0)),
       };
@@ -259,6 +266,8 @@ const AuctionsPage = () => {
         const next: AuctionView = {
           id: changed.id,
           creatorId: changed.creator_id,
+          hostSuspended: changed.host_suspended,
+          bidStatsKnown: existing?.bidStatsKnown ?? false,
           title: changed.title,
           description: changed.description,
           startTime: changed.start_time,
@@ -278,7 +287,7 @@ const AuctionsPage = () => {
           bids: existing?.bids ?? 0,
           startingPrice: Number(changed.starting_price),
           price: Math.max(
-            existing?.price ?? 0,
+            (existing?.bids ?? 0) > 0 ? existing?.price ?? 0 : 0,
             Number(changed.starting_price),
           ),
         };
@@ -293,32 +302,10 @@ const AuctionsPage = () => {
 
   const handleBidTotalsChange = useCallback(
     (payload: RealtimePostgresChangesPayload<BidTotalsRow>) => {
-      const totals =
-        payload.eventType === "DELETE"
-          ? (payload.old as Partial<BidTotalsRow>)
-          : (payload.new as BidTotalsRow);
-      setAuctions((current) =>
-        current.map((auction) =>
-          auction.vehicleId === totals.vehicle_id
-            ? {
-                ...auction,
-                bids:
-                  payload.eventType === "DELETE"
-                    ? 0
-                    : Number(totals.bid_count),
-                price:
-                  payload.eventType === "DELETE"
-                    ? auction.startingPrice
-                    : Math.max(
-                        auction.startingPrice,
-                        Number(totals.current_bid),
-                      ),
-              }
-            : auction,
-        ),
-      );
+      void payload;
+      void fetchAuctions();
     },
-    [],
+    [fetchAuctions],
   );
 
   const realtimeStatus = useAuctionRealtime({
@@ -709,6 +696,7 @@ const AuctionsPage = () => {
                     </p>
                   </div>
                 </div>
+                <AuctionTermsEditor auction={selectedAuction} userId={user?.id ?? null} role={role} onSaved={fetchAuctions} />
                 {selectedAuctionStatus === "live" && (
                   <div className="mt-4">
                     {!user ? (

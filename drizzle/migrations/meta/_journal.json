@@ -43,6 +43,13 @@
       "when": 1798309012203,
       "tag": "0005_active_account_message_access",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798309677431,
+      "tag": "0006_dealer_upcoming_auction_editing",
+      "breakpoints": true
     }
   ]
 }

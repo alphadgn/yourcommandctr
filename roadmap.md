@@ -12,5 +12,10 @@
 - [x] Apply forward access-control migrations, preserve existing rows and public discovery.
 - [x] Deploy defensive payment, media and email functions; no frontend publication.
 - [x] Exercise local authorization tests, app tests, build, signed-out endpoints and admin read-only screens.
-- [ ] Deep scan result awaits completion; reconcile any newly returned findings.
+- [x] Receive and report the completed deep scan: 14 findings remain listed; database-snapshot entries need refreshed verification.
 - [ ] Live payments, actual email delivery and physical LiveKit revocation remain untested by design.
+
+# Dealer auction editing refinement
+- [x] Verify original security hardening was applied and apply forward dealer editing guards.
+- [x] Add price/schedule editing UI and verify allowed and locked states.
+- [x] Run authorization, concurrency and application tests, check build, and report scanner results.

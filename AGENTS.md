@@ -5,3 +5,5 @@
 
 - Dealer roles must be issued by trusted administration, never signup metadata; current roles gate auction/media writes and revoked-account messaging. This keeps access revocation authoritative.
 - Payment webhooks must use a signed event or retrieve the event from Stripe and reconcile current provider state; redirects use configured origins. This prevents forged subscriptions and redirect poisoning.
+
+- Dealer auction edits and bid placement must serialize on the same auction row, with wall-clock checks after locking; keep the authenticated client and invoker triggers so ownership/role policies remain authoritative. This prevents concurrent bidding from bypassing the pre-start, no-bids editing window.
