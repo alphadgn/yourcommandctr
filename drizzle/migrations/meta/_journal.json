@@ -22,6 +22,13 @@
       "when": 1798292698901,
       "tag": "0002_apply_existing_stream_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798292739888,
+      "tag": "0003_livekit_media_state_and_authorization",
+      "breakpoints": true
     }
   ]
 }

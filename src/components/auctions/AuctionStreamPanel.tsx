@@ -14,7 +14,8 @@ import {
   VolumeX,
   WifiOff,
 } from "lucide-react";
-import { useAuctionWebRTC } from "@/hooks/useAuctionWebRTC";
+import { useLiveMedia } from "@/hooks/useLiveMedia";
+import { useExternalMedia } from "@/hooks/useExternalMedia";
 
 type AuctionStatus = "live" | "upcoming" | "ended";
 type StreamMode = "none" | "webrtc" | "external";
@@ -101,25 +102,13 @@ export const AuctionStreamPanel = ({
   const [rtcPlayback, setRtcPlayback] = useState<PlaybackStatus>("idle");
   const [soundEnabled, setSoundEnabled] = useState(false);
 
-  const {
-    status,
-    error,
-    localStream,
-    remoteStream,
-    viewerCount,
-    isStreaming,
-    startStreaming,
-    stopStreaming,
-  } = useAuctionWebRTC({
-    auctionId,
-    hostUserId: creatorId,
-    currentUserId,
-    enabled:
-      streamMode === "webrtc" &&
-      auctionStatus === "live" &&
-      (isHost || Boolean(currentUserId)),
-    isHost,
-  });
+  const media = useLiveMedia({kind: 'auction', auctionId}, currentUserId, isHost);
+  const {status,error,localStream,remoteStream,viewerCount,isStreaming,join:startStreaming,leave:stopStreaming} = media;
+  const externalError = useExternalMedia(externalVideoRef, streamUrl, streamMode === 'external' && auctionStatus === 'live');
+  useEffect(() => {
+    if (streamMode === 'webrtc' && auctionStatus === 'live' && currentUserId && !isHost) void startStreaming();
+    if (auctionStatus !== 'live' && media.status !== 'idle' && media.status !== 'stopped' && media.status !== 'sign-in-required') void stopStreaming();
+  }, [auctionId, auctionStatus, streamMode, currentUserId, isHost, startStreaming, stopStreaming]);
 
   const statusName = String(status ?? "idle").toLowerCase();
   const errorMessage = messageFromError(error);
@@ -179,6 +168,7 @@ export const AuctionStreamPanel = ({
         ? externalVideoRef.current
         : rtcVideoRef.current;
     const nextEnabled = !soundEnabled;
+    if (nextEnabled && streamMode === "webrtc") void media.enableAudio();
     setSoundEnabled(nextEnabled);
 
     if (video) {
@@ -230,7 +220,11 @@ export const AuctionStreamPanel = ({
   );
 
   const hostControls = (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      {localStream && <>
+        <button type="button" onClick={() => void media.toggleMicrophone()} className="rounded-lg bg-black/70 px-3 py-2 text-xs text-white">{media.muted ? "Unmute Microphone" : "Mute Microphone"}</button>
+        <button type="button" onClick={() => void media.switchCamera()} className="rounded-lg bg-black/70 px-3 py-2 text-xs text-white">Switch Camera</button>
+      </>}
       {isStreaming || localStream ? (
         <button
           type="button"
@@ -279,7 +273,6 @@ export const AuctionStreamPanel = ({
         <video
           key={streamUrl}
           ref={externalVideoRef}
-          src={streamUrl}
           controls
           autoPlay
           muted={!soundEnabled}
@@ -322,15 +315,14 @@ export const AuctionStreamPanel = ({
             />
           </div>
         )}
-        {externalPlayback === "error" && (
+        {(externalPlayback === "error" || externalError) && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/95 px-6 text-center">
             <WifiOff className="h-8 w-8 text-amber-300" />
             <p className="mt-2 text-sm font-semibold text-white">
               Live video is unavailable
             </p>
             <p className="mt-1 max-w-sm text-xs text-slate-400">
-              The source may be offline or unsupported by this browser. You can
-              keep bidding while it reconnects.
+              {externalError || "The source may be offline or unsupported. Bidding remains available."}
             </p>
             <button
               type="button"
@@ -395,7 +387,7 @@ export const AuctionStreamPanel = ({
               ? "Check your camera, microphone, and connection before retrying."
               : "The auctioneer may be reconnecting. Please try again shortly.")
           }
-          action={isHost ? hostControls : undefined}
+          action={isHost ? hostControls : <button type="button" onClick={() => void startStreaming()} className="rounded-lg border border-cyan-300/40 px-3 py-2 text-xs text-cyan-200">Rejoin stream</button>}
         />
       );
     }
@@ -424,7 +416,7 @@ export const AuctionStreamPanel = ({
               ? "Your browser will ask for camera and microphone permission. A muted preview appears here."
               : "The camera stream has not started yet. This view will connect automatically."
           }
-          action={isHost ? hostControls : undefined}
+          action={isHost ? hostControls : <button type="button" onClick={() => void startStreaming()} className="rounded-lg border border-cyan-300/40 px-3 py-2 text-xs text-cyan-200">Rejoin stream</button>}
         />
       );
     }
@@ -443,9 +435,7 @@ export const AuctionStreamPanel = ({
           onPause={() => setRtcPlayback("paused")}
           onEnded={() => setRtcPlayback("ended")}
           onError={() => setRtcPlayback("error")}
-          className={`h-full w-full bg-slate-950 object-cover ${
-            isHost ? "scale-x-[-1]" : ""
-          }`}
+          className="h-full w-full bg-slate-950 object-cover"
           aria-label={
             isHost
               ? `Camera preview for ${auctionTitle}`
@@ -491,13 +481,14 @@ export const AuctionStreamPanel = ({
             <Users className="h-3 w-3 text-cyan-300" />
             {viewerLabel}
           </span>
-          {!isHost && soundButton}
+          {!isHost && <button type="button" onClick={toggleSound} className="rounded-lg bg-black/70 px-2 py-2 text-xs text-white">{soundEnabled ? "Mute Sound" : "Tap to Enable Sound"}</button>}
+          <button type="button" onClick={() => void rtcVideoRef.current?.requestFullscreen?.()} aria-label="Fullscreen stream" className="rounded-lg bg-black/70 px-2 py-2 text-xs text-white">⛶</button>
         </div>
 
         {isHost && (
           <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between gap-3">
             <span className="rounded-full border border-white/10 bg-black/65 px-2.5 py-1 text-[11px] font-medium text-slate-300 backdrop-blur">
-              {isStreaming ? "Local camera preview" : readableStatus(statusName)}
+              {readableStatus(statusName)}
             </span>
             {hostControls}
           </div>

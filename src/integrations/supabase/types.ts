@@ -44,6 +44,36 @@ export type Database = {
           },
         ]
       }
+      auction_broadcasts: {
+        Row: {
+          active: boolean
+          auction_id: string
+          updated_at: string
+          viewer_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          auction_id: string
+          updated_at?: string
+          viewer_count?: number
+        }
+        Update: {
+          active?: boolean
+          auction_id?: string
+          updated_at?: string
+          viewer_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auction_broadcasts_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: true
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auctions: {
         Row: {
           created_at: string
@@ -305,6 +335,77 @@ export type Database = {
           id?: string
           token?: string
           used_at?: string | null
+        }
+        Relationships: []
+      }
+      livekit_webhook_receipts: {
+        Row: {
+          event_id: string
+          processed_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          event_id: string
+          processed_at?: string
+        }
+        Update: {
+          event_id?: string
+          processed_at?: string
+        }
+        Relationships: []
+      }
+      media_host_leases: {
+        Row: {
+          auction_id: string
+          expires_at: string
+          identity: string
+          missing_since: string | null
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auction_id: string
+          expires_at: string
+          identity: string
+          missing_since?: string | null
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          auction_id?: string
+          expires_at?: string
+          identity?: string
+          missing_since?: string | null
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_host_leases_auction_id_fkey"
+            columns: ["auction_id"]
+            isOneToOne: true
+            referencedRelation: "auctions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      media_request_limits: {
+        Row: {
+          requests: number
+          user_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          requests: number
+          user_id: string
+          window_start: string
+        }
+        Update: {
+          requests?: number
+          user_id?: string
+          window_start?: string
         }
         Relationships: []
       }
@@ -668,6 +769,15 @@ export type Database = {
       }
     }
     Functions: {
+      claim_media_host: {
+        Args: {
+          p_auction_id: string
+          p_identity: string
+          p_session_id: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       create_auction_with_vehicle: {
         Args: {
           _condition: string
@@ -729,6 +839,7 @@ export type Database = {
         Args: { target_vehicle_id: string }
         Returns: undefined
       }
+      take_media_request: { Args: { p_user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "customer" | "broker" | "dealer" | "admin" | "title_company"

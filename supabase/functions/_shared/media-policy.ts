@@ -1,0 +1,11 @@
+export const VOICE_CHANNELS = ['general', 'auctions', 'deals', 'help', 'off-topic'] as const;
+export type AuctionMediaRow = { id: string; creator_id: string; status: string; start_time: string; end_time: string; stream_mode?: string | null; stream_url?: string | null };
+export function auctionMediaAccess(auction: AuctionMediaRow, userId: string, now = Date.now()) {
+  if (['ended', 'cancelled', 'canceled'].includes(auction.status) || !Number.isFinite(Date.parse(auction.end_time)) || Date.parse(auction.end_time) <= now) throw new Error('Auction has ended or been cancelled');
+  if (!Number.isFinite(Date.parse(auction.start_time)) || Date.parse(auction.start_time) > now) throw new Error('Auction has not started');
+  if ((auction.stream_mode ?? (auction.stream_url ? 'external' : 'webrtc')) !== 'webrtc') throw new Error('Auction does not use a camera broadcast');
+  return { room: `auction-${auction.id}`, host: auction.creator_id === userId, ttl: Math.max(1, Math.min(120, Math.floor((Date.parse(auction.end_time) - now) / 1000))) };
+}
+export function mediaGrant(room: string, kind: 'host' | 'viewer' | 'voice') {
+  return { roomJoin: true, room, canSubscribe: true, canPublish: kind !== 'viewer', canPublishData: false, canUpdateOwnMetadata: false, roomAdmin: false, roomCreate: false, ...(kind === 'host' ? { canPublishSources: ['camera', 'microphone'] } : kind === 'voice' ? { canPublishSources: ['microphone'] } : {}) };
+}

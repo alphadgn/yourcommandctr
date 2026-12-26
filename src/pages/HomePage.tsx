@@ -4,10 +4,18 @@ import { Link } from "react-router-dom";
 import { StatCard } from "@/components/shared/StatCard";
 import Footer from "@/components/layout/Footer";
 import { useAuth } from "@/hooks/useAuth";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useBroadcasts } from "@/hooks/useBroadcasts";
 
 const HomePage = () => {
   const { user } = useAuth();
   const isAuthenticated = !!user;
+  const broadcasts = useBroadcasts();
+  const liveAuctions = useQuery({queryKey: ['home-live-auctions'], refetchInterval: 60000, queryFn: async () => {
+    const {data,error} = await supabase.from('auctions').select('id,title,end_time').lte('start_time',new Date().toISOString()).gt('end_time',new Date().toISOString()).not('status','in','(ended,cancelled,canceled)').order('start_time').limit(3);
+    if(error) throw error; return data;
+  }});
 
   const quickActions = [
     { to: "/discover", icon: Map, title: "Find Services", desc: "Dealers, brokers & more near you", color: "text-accent" },
@@ -55,7 +63,7 @@ const HomePage = () => {
         {/* Stats */}
         <section className="grid grid-cols-2 gap-3 px-4 md:grid-cols-4 md:px-8">
           <StatCard icon={Users} label="Active Users" value="12.4K" trend="+18%" trendUp />
-          <StatCard icon={Gavel} label="Live Auctions" value="24" trend="+5" trendUp />
+          <StatCard icon={Gavel} label="Live Broadcasts" value={broadcasts.isError ? "—" : String((broadcasts.data ?? []).filter(b => b.active && Date.now() - Date.parse(b.updated_at) < 120000).length)} />
           <StatCard icon={Car} label="Vehicles Listed" value="1,847" />
           <StatCard icon={TrendingUp} label="Trades Today" value="312" trend="+12%" trendUp />
         </section>
@@ -91,20 +99,22 @@ const HomePage = () => {
             <Link to="/auctions" className="text-xs text-primary hover:underline shrink-0">View all →</Link>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              { title: "2021 BMW M4 Competition", bids: 23, price: "$42,500", time: "2h 15m", condition: "Excellent", streaming: false },
-              { title: "2019 Ford F-150 Raptor", bids: 18, price: "$38,200", time: "45m", condition: "Good", streaming: true },
-              { title: "2022 Tesla Model 3 LR", bids: 31, price: "$35,800", time: "1h 30m", condition: "Like New", streaming: false },
-            ].map((auction, i) => (
+            {liveAuctions.isLoading && <p className="text-sm text-muted-foreground">Loading auctions…</p>}
+            {liveAuctions.isError && <p className="text-sm text-muted-foreground">Auction information is unavailable.</p>}
+            {!liveAuctions.isLoading && !liveAuctions.isError && !liveAuctions.data?.length && <p className="text-sm text-muted-foreground">No live auctions right now.</p>}
+            {(liveAuctions.data ?? []).map((auction, i) => {
+              const broadcast = broadcasts.data?.find(b => b.auction_id === auction.id);
+              const streaming = broadcast?.active && Date.now() - Date.parse(broadcast.updated_at) < 120000;
+              return (
               <motion.div
-                key={i}
+                key={auction.id}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.1, duration: 0.4 }}
                 className="group rounded-xl border border-border bg-card overflow-hidden shadow-card"
               >
                 <div className="relative h-36 bg-secondary flex items-center justify-center">
-                  {auction.streaming ? (
+                  {streaming ? (
                     <>
                       <Car className="h-12 w-12 text-muted-foreground/30" />
                       <div className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-destructive/90 px-2 py-0.5 text-[10px] font-bold text-destructive-foreground">
@@ -117,21 +127,21 @@ const HomePage = () => {
                     </p>
                   )}
                   <div className="absolute top-2 right-2 rounded-full bg-surface-overlay/80 px-2 py-0.5 text-[10px] font-medium text-foreground">
-                    {auction.time} left
+                    {Math.max(0,Math.ceil((Date.parse(auction.end_time)-Date.now())/60000))}m left
                   </div>
                 </div>
                 <div className="p-4 text-center">
                   <h3 className="font-heading text-base font-bold text-foreground">{auction.title}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">{auction.condition} • {auction.bids} bids</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{streaming ? `${broadcast.viewer_count} viewers` : "Camera offline"}</p>
                   <div className="mt-3 flex items-center justify-center gap-4">
-                    <span className="font-heading text-lg font-bold text-primary">{auction.price}</span>
-                    <button className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
-                      Bid Now
-                    </button>
+                    
+                    <Link to="/auctions" className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
+                      View Auction
+                    </Link>
                   </div>
                 </div>
               </motion.div>
-            ))}
+            );})}
           </div>
         </section>
       </div>

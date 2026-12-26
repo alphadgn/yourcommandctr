@@ -1,0 +1,18 @@
+CREATE TABLE public.auction_broadcasts (auction_id uuid PRIMARY KEY REFERENCES public.auctions(id) ON DELETE CASCADE, active boolean NOT NULL DEFAULT false, viewer_count integer NOT NULL DEFAULT 0, updated_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.auction_broadcasts TO anon, authenticated; GRANT ALL ON public.auction_broadcasts TO service_role;
+ALTER TABLE public.auction_broadcasts ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read verified broadcast status" ON public.auction_broadcasts FOR SELECT TO anon, authenticated USING (true);
+CREATE TABLE public.media_host_leases (auction_id uuid PRIMARY KEY REFERENCES public.auctions(id) ON DELETE CASCADE, user_id uuid NOT NULL, session_id uuid NOT NULL, identity text NOT NULL, expires_at timestamptz NOT NULL, missing_since timestamptz);
+CREATE INDEX media_host_leases_user_idx ON public.media_host_leases(user_id); CREATE INDEX media_host_leases_expiry_idx ON public.media_host_leases(expires_at);
+GRANT ALL ON public.media_host_leases TO service_role; ALTER TABLE public.media_host_leases ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.media_request_limits (user_id uuid PRIMARY KEY, window_start timestamptz NOT NULL, requests integer NOT NULL);
+GRANT ALL ON public.media_request_limits TO service_role; ALTER TABLE public.media_request_limits ENABLE ROW LEVEL SECURITY;
+CREATE TABLE public.livekit_webhook_receipts (event_id text PRIMARY KEY, processed_at timestamptz NOT NULL DEFAULT now());
+GRANT ALL ON public.livekit_webhook_receipts TO service_role; ALTER TABLE public.livekit_webhook_receipts ENABLE ROW LEVEL SECURITY;
+CREATE OR REPLACE FUNCTION public.take_media_request(p_user_id uuid) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE n integer; BEGIN INSERT INTO public.media_request_limits AS t(user_id,window_start,requests) VALUES(p_user_id,clock_timestamp(),1) ON CONFLICT(user_id) DO UPDATE SET window_start=CASE WHEN t.window_start < clock_timestamp()-interval '1 minute' THEN clock_timestamp() ELSE t.window_start END, requests=CASE WHEN t.window_start < clock_timestamp()-interval '1 minute' THEN 1 ELSE t.requests+1 END RETURNING requests INTO n; RETURN n <= 12; END $$;
+REVOKE ALL ON FUNCTION public.take_media_request(uuid) FROM PUBLIC,anon,authenticated; GRANT EXECUTE ON FUNCTION public.take_media_request(uuid) TO service_role;
+CREATE OR REPLACE FUNCTION public.claim_media_host(p_auction_id uuid,p_user_id uuid,p_session_id uuid,p_identity text) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ DECLARE claimed uuid; BEGIN INSERT INTO public.media_host_leases AS t(auction_id,user_id,session_id,identity,expires_at) VALUES(p_auction_id,p_user_id,p_session_id,p_identity,clock_timestamp()+interval '120 seconds') ON CONFLICT(auction_id) DO UPDATE SET user_id=excluded.user_id,session_id=excluded.session_id,identity=excluded.identity,expires_at=excluded.expires_at,missing_since=NULL WHERE t.session_id=excluded.session_id OR t.expires_at < clock_timestamp() RETURNING auction_id INTO claimed; RETURN claimed IS NOT NULL; END $$;
+REVOKE ALL ON FUNCTION public.claim_media_host(uuid,uuid,uuid,text) FROM PUBLIC,anon,authenticated; GRANT EXECUTE ON FUNCTION public.claim_media_host(uuid,uuid,uuid,text) TO service_role;
+DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='auctions') THEN ALTER PUBLICATION supabase_realtime ADD TABLE public.auctions; END IF; END $$;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.auction_broadcasts;
+COMMENT ON TABLE public.media_host_leases IS 'Server-only LiveKit host leases; no participant tokens are stored.';

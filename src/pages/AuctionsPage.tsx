@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { validateMediaUrl } from "@/lib/mediaUrls";
 
 type AuctionRow = Tables<"auctions">;
 type VehicleRow = Tables<"vehicles">;
@@ -465,9 +466,9 @@ const AuctionsPage = () => {
     if (!hostForm.title.trim()) { toast.error("Title is required"); return; }
     if (
       hostForm.streamMode === "external" &&
-      !isWebStreamUrl(hostForm.streamUrl.trim())
+      Boolean(validateMediaUrl(hostForm.streamUrl.trim()))
     ) {
-      toast.error("Enter a valid HTTPS stream URL");
+      toast.error(validateMediaUrl(hostForm.streamUrl.trim()) || "Enter a valid HTTPS stream URL");
       return;
     }
     if (!hostForm.make.trim() || !hostForm.model.trim()) {

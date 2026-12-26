@@ -1,79 +1,40 @@
-import { useEffect, useState, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import type { Tables } from "@/integrations/supabase/types";
-import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
-
-type Message = Tables<"messages"> & { profile_name?: string };
-
-export const useMessages = (channel: string) => {
-  const { user } = useAuth();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  const fetchMessages = useCallback(async () => {
-    const { data } = await supabase
-      .from("messages")
-      .select("*")
-      .eq("channel", channel)
-      .is("parent_id", null)
-      .order("created_at", { ascending: true })
-      .limit(100);
-
-    if (data) {
-      // Fetch profile names
-      const userIds = [...new Set(data.map((m) => m.user_id))];
-      const { data: profiles } = await supabase
-        .from("profiles_public" as any)
-        .select("user_id, name")
-        .in("user_id", userIds) as { data: { user_id: string; name: string }[] | null };
-
-      const nameMap = new Map(profiles?.map((p) => [p.user_id, p.name]) || []);
-      setMessages(data.map((m) => ({ ...m, profile_name: nameMap.get(m.user_id) || "Unknown" })));
-    }
-    setLoading(false);
-  }, [channel]);
-
-  useEffect(() => {
-    fetchMessages();
-
-    const sub = supabase
-      .channel(`messages:${channel}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "messages", filter: `channel=eq.${channel}` },
-        (payload: RealtimePostgresChangesPayload<Tables<"messages">>) => {
-          if (payload.eventType === "INSERT") {
-            const newMsg = payload.new as Tables<"messages">;
-            if (!newMsg.parent_id) {
-              supabase.from("profiles_public" as any).select("name").eq("user_id", newMsg.user_id).single().then(({ data }: any) => {
-                setMessages((prev) => [...prev, { ...newMsg, profile_name: data?.name || "Unknown" }]);
-              });
-            }
-          } else if (payload.eventType === "UPDATE") {
-            setMessages((prev) => prev.map((m) => (m.id === (payload.new as any).id ? { ...m, ...(payload.new as any) } : m)));
-          } else if (payload.eventType === "DELETE") {
-            setMessages((prev) => prev.filter((m) => m.id !== (payload.old as any).id));
-          }
-        }
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(sub); };
-  }, [channel, fetchMessages]);
-
-  const sendMessage = async (content: string) => {
-    if (!user) return;
-    await supabase.from("messages").insert({ user_id: user.id, channel, content });
-  };
-
-  const updateMessage = async (id: string, content: string) => {
-    await supabase.from("messages").update({ content }).eq("id", id);
-  };
-
-  const deleteMessage = async (id: string) => {
-    await supabase.from("messages").delete().eq("id", id);
-  };
-
-  return { messages, loading, sendMessage, updateMessage, deleteMessage };
+import { useEffect, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import type { Tables } from '@/integrations/supabase/types';
+import { latestMessages } from '@/lib/messageHistory';
+type Message = Tables<'messages'> & {profile_name?:string};
+export const useMessages=(channel:string)=>{
+ const {user}=useAuth();const client=useQueryClient();const key=['messages',channel,user?.id];
+ const pending=useRef(new Map<string,Message|null>());
+ const query=useQuery({queryKey:key,enabled:!!user,queryFn:async()=>{
+  const {data,error}=await supabase.from('messages').select('*').eq('channel',channel).is('parent_id',null).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100);
+  if(error)throw new Error('Could not load messages.');
+  const ids=[...new Set(data.map(m=>m.user_id))];
+  const {data:profiles}=ids.length?await supabase.from('profiles_public').select('user_id,name').in('user_id',ids):{data:[]};
+  const names=new Map(profiles?.map(p=>[p.user_id,p.name])??[]);
+  const records=new Map(data.map(m=>[m.id,{...m,profile_name:names.get(m.user_id)||'Unknown'} as Message]));
+  pending.current.forEach((value,id)=>{if(value)records.set(id,value);else records.delete(id);});
+  return latestMessages([...records.values()]);
+ }});
+ useEffect(()=>{
+  pending.current=new Map();if(!user)return;let active=true;const queue=pending.current;
+  const merge=(id:string,row:Message|null)=>{if(!active)return;queue.set(id,row);client.setQueryData<Message[]>(key,prev=>latestMessages(row?[...(prev??[]).filter(m=>m.id!==id),row]:(prev??[]).filter(m=>m.id!==id)));};
+  const sub=supabase.channel(`messages:${channel}:${crypto.randomUUID()}`).on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:`channel=eq.${channel}`},async payload=>{
+   if(!active)return;
+   if(payload.eventType==='DELETE'){merge((payload.old as {id:string}).id,null);return;}
+   const row=payload.new as Tables<'messages'>;if(row.channel!==channel)return;if(row.parent_id){merge(row.id,null);return;}
+   const old=client.getQueryData<Message[]>(key)?.find(m=>m.id===row.id);
+   merge(row.id,{...row,profile_name:old?.profile_name||'Unknown'});
+   const {data}=await supabase.from('profiles_public').select('name').eq('user_id',row.user_id).maybeSingle();
+   const current=queue.get(row.id);if(active&&current&&current.updated_at===row.updated_at)merge(row.id,{...current,profile_name:data?.name||'Unknown'});
+  }).subscribe(status=>{if(active&&status==='SUBSCRIBED')void client.invalidateQueries({queryKey:key});});
+  return()=>{active=false;void supabase.removeChannel(sub);};
+ },[channel,user?.id,client]);
+ const write=async(op:PromiseLike<{error:unknown}>)=>{const {error}=await op;if(error)throw new Error('Message could not be saved. Please try again.');};
+ const sendMessage=async(content:string)=>{if(!user)throw new Error('Sign in to send messages.');await write(supabase.from('messages').insert({user_id:user.id,channel,content}));};
+ const updateMessage=async(id:string,content:string)=>{await write(supabase.from('messages').update({content}).eq('id',id));};
+ const deleteMessage=async(id:string)=>{await write(supabase.from('messages').delete().eq('id',id));client.setQueryData<Message[]>(key,prev=>(prev??[]).filter(m=>m.id!==id));};
+ return {messages:query.data??[],loading:!!user&&query.isLoading,error:query.error?.message,sendMessage,updateMessage,deleteMessage};
 };
