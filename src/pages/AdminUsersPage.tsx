@@ -161,11 +161,12 @@ const AdminUsersPage = () => {
 
   const reinstateBidder = async (blacklistId: string) => {
     if (!confirm("Reinstate this bidder? They will be able to bid again.")) return;
-    const { error } = await supabase.from("blacklisted_bidders").update({
+    const { data, error } = await supabase.from("blacklisted_bidders").update({
       reinstated_at: new Date().toISOString(),
       reinstated_by: authUser?.id || null,
-    }).eq("id", blacklistId);
+    }).eq("id", blacklistId).select("id");
     if (error) { toast.error(error.message); return; }
+    if (!data?.length) { toast.error("You can't lift your own bidding ban. Another administrator has to do it."); return; }
     toast.success("Bidder reinstated");
     fetchData();
   };

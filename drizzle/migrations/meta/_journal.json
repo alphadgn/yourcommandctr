@@ -29,6 +29,13 @@
       "when": 1798292739888,
       "tag": "0003_livekit_media_state_and_authorization",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798308139633,
+      "tag": "0004_security_hardening",
+      "breakpoints": true
     }
   ]
 }

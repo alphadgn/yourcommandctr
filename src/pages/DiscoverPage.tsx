@@ -265,7 +265,8 @@ const DiscoverPage = () => {
     fetchBusinesses();
   }, []);
 
-  const discoverableBusinesses = businesses.filter((b) => normalizeBusinessType(b.type) !== null);
+  // Unlisted businesses are shown to administrators only.
+  const discoverableBusinesses = businesses.filter((b) => (isAdmin || b.visible_on_map) && normalizeBusinessType(b.type) !== null);
 
   const searchScopedBusinesses = discoverableBusinesses.filter((b) => {
     const searchQuery = search.toLowerCase();

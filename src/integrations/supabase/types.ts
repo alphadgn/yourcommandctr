@@ -80,6 +80,7 @@ export type Database = {
           creator_id: string
           description: string | null
           end_time: string
+          host_suspended: boolean
           id: string
           start_time: string
           starting_price: number
@@ -95,6 +96,7 @@ export type Database = {
           creator_id: string
           description?: string | null
           end_time: string
+          host_suspended?: boolean
           id?: string
           start_time: string
           starting_price?: number
@@ -109,6 +111,7 @@ export type Database = {
           creator_id?: string
           description?: string | null
           end_time?: string
+          host_suspended?: boolean
           id?: string
           start_time?: string
           starting_price?: number

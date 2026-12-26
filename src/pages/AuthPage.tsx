@@ -29,7 +29,11 @@ const AuthPage = () => {
         navigate("/");
       } else {
         await signUp(email, password, role, name);
-        toast.success("Account created! Check your email to confirm.");
+        toast.success(
+          role === "dealer"
+            ? "Account created! Check your email to confirm. Dealer access starts once an administrator approves it."
+            : "Account created! Check your email to confirm.",
+        );
       }
     } catch (err: any) {
       toast.error(err.message || "Something went wrong");

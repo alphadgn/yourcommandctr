@@ -1,7 +1,7 @@
 import { AccessToken, TrackSource, type ParticipantInfo } from 'npm:livekit-server-sdk@2.21.0';
 import { z } from 'npm:zod@3';
-import { backend, livekit, json, corsHeaders, endRoom, reconcile } from '../_shared/media.ts';
-import { auctionMediaAccess, mediaGrant, VOICE_CHANNELS } from '../_shared/media-policy.ts';
+import { backend, livekit, json, corsHeaders, endRoom, reconcile, rolesOf } from '../_shared/media.ts';
+import { auctionMediaAccess, isApprovedHost, mediaGrant, VOICE_CHANNELS } from '../_shared/media-policy.ts';
 const bodySchema = z.discriminatedUnion('kind', [z.object({kind:z.literal('auction'),auctionId:z.string().uuid(),sessionId:z.string().uuid(),action:z.enum(['join','stop','status']).default('join')}).strict(),z.object({kind:z.literal('voice'),channel:z.enum(VOICE_CHANNELS),sessionId:z.string().uuid()}).strict()]);
 Deno.serve(async req=>{
  if(req.method==='OPTIONS') return new Response('ok',{headers:corsHeaders});
@@ -16,6 +16,8 @@ Deno.serve(async req=>{
   if(limitError) return json({error:'Media authorization unavailable'},503);
   if(!allowed) return json({error:'Too many media requests. Try again shortly.'},429);
   const lk=livekit(); let room:string; let identity:string; let kind:'host'|'viewer'|'voice'; let ttl=120;
+  // Removed accounts (no role left) get no media access. Stopping a broadcast stays allowed.
+  if((body.kind==='voice' || body.action==='join') && !(await rolesOf(db,auth.user.id)).length) return json({error:'Your account access has been removed.'},403);
   if(body.kind==='auction') {
    const {data:auction,error}=await db.from('auctions').select('id,creator_id,status,start_time,end_time,stream_mode,stream_url').eq('id',body.auctionId).maybeSingle();
    if(error) return json({error:'Auction lookup failed'},503); if(!auction) return json({error:'Auction not found'},404);
@@ -28,6 +30,7 @@ Deno.serve(async req=>{
    }
    let access; try { access=auctionMediaAccess(auction,auth.user.id); } catch(e) {return json({error:(e as Error).message},409);}
    if(body.action==='status') {await reconcile(auction.id,db,lk.rooms); return json({checked:true});}
+   if(!isApprovedHost(await rolesOf(db,auction.creator_id))) return json({error:'This auction host no longer has dealer access.'},403);
    room=access.room; ttl=access.ttl; kind=access.host?'host':'viewer';
    identity=`${kind}-${auth.user.id}-${body.sessionId}`;
    if(access.host) {
