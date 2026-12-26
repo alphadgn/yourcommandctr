@@ -169,3 +169,48 @@ Applied forward migration `0009_administrator_free_listings`. Live trigger metad
 Business addresses in Discover cards, map popups, profile business cards, and both title-provider screens now link to directions using the displayed address. Links preserve business phone visibility and safe text rendering. The title-provider card still opens the full list while its address opens directions independently. Universal Google Maps directions links provide a web fallback; native app handling depends on the device.
 
 Verification: 65 app tests passed; the complete local authorization/concurrency suite passed with 0009, including all four restricted categories, conversion denial, existing-owner edits, admin creation and public discovery. Latest platform build entry is build OK. Browser checks with synthetic listing responses exercised desktop Discover address clicks, map popup links, mobile title-provider links, and independent provider-card navigation. Profile directions were not checked in a signed-in browser; physical-device map-app handoff remains unverified. No public frontend publication, production test listings, real transactions or emails. Prior deep-scan status remains unchanged; no new scan was requested for this narrow change.
+
+
+## Personal phone privacy, Option B (2026-12-26, 21:21 UTC)
+
+Member (profile) phone numbers only. Business listing phones and addresses are unchanged and public.
+
+### Live now (backend, shared by preview and published site)
+- Migration `0010_phone_privacy_access_audit`: append-only `phone_access_audit` (actor, target, server time, controlled reason, action, outcome, step-up time; no number, token or free text) and `member_phone_access()`, executable by the backend role only. Lookup and log insert are one transaction.
+- Function `member-phone`: active admin gets last four digits for one account; full number only for the account named by the `FOUNDER_USER_ID` secret, which must also be an active admin, with an authenticator (TOTP) code no older than 2 minutes, usable once, and one of four reasons. Refusals are logged. Signed-out, public-key and forged-token calls return 401 (no account to log).
+- `FOUNDER_USER_ID` is not set, so every full reveal is refused.
+
+### In preview only (waits for publish)
+User detail dialog (30-second display; cleared on navigation, sign-out, account change, backgrounding, window blur; late replies discarded; nothing stored), two-step setup and account ID on the admin Profile page, authenticator code on password reset.
+
+### Staged, not applied
+`supabase/release/phone_read_lock.sql` (replaces the earlier proposed file). The published bundle, inspected today, still selects `name, business_name, avatar_url, phone` from `profiles`; applying the lock now would break its profile load.
+
+Release order: (1) owner publishes; (2) confirm the published bundle calls `my_profile` and no longer selects `phone`; (3) owner approves; (4) apply the file as a forward migration; (5) confirm `has_column_privilege('authenticated','public.profiles','phone','SELECT')` is false. Open tabs running the old bundle need a reload. Rollback: `GRANT SELECT (phone) ON public.profiles TO authenticated;`.
+
+**Until then, any signed-in admin can still read full member numbers directly through the data API, without a log entry.**
+
+### Founder setup
+1. In the preview, sign in as the founder's admin account and open Profile.
+2. Under Two-step verification choose "Set up authenticator app", scan the code (also on a second device as backup), enter the 6-digit code.
+3. On the same card, copy the account ID.
+4. In the Lovable editor open More, then Secrets, add `FOUNDER_USER_ID` with that ID as the value.
+5. Admin, Manage Users, eye icon on a member, choose a reason, enter a new code, "Show full number".
+
+Do step 2 before step 4: until an authenticator is enrolled, whoever holds the password could enrol their own.
+
+### Verification
+- 219 local database checks, synthetic accounts: ordinary user, owner, admin, founder, founder without admin, unconfigured, invalid reason, missing/failed/stale/future/reused step-up, revoked privilege, log immutability, log-failure fail-closed, simultaneous reveal, old published queries before and after the lock, admin user directory, public business directory.
+- 80 app and function tests; app and function type checks; production build OK.
+- Browser checks with a made-up session and a fully stubbed backend: admin and founder views, time limit, hide on leaving, rejected code, two-step setup, password reset, phone-sized screen.
+- Live: metadata confirms grants and triggers; log is empty; 3 profiles (1 with a phone), 335 businesses (59 with a phone). Basic security scan: no findings. Advisor: the new log table adds an intentional "RLS without policy" notice.
+
+### Limitations
+- Not exercised live: authenticator enrolment and a real founder reveal (no real account or ID was used; no authenticator is enrolled).
+- The published password-reset page cannot ask for an authenticator code, so an account with two-step verification must reset its password from the preview until publication.
+- No in-app recovery for a lost authenticator and no in-app log viewer.
+- An admin can look up last four digits one account at a time; each is logged, with no rate limit.
+- A number already on screen can be photographed or copied by the viewer.
+- Backend operators with direct database access are outside these controls.
+- Noticed, not changed: opening `/admin/users` directly or reloading it redirects home before the role loads.
+

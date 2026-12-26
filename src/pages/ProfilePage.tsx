@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useState, useEffect } from "react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
+import { TwoStepVerificationCard } from "@/components/auth/TwoStepVerificationCard";
 import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -255,6 +256,8 @@ const ProfilePage = () => {
               </>
             )}
           </div>
+
+          {isAdmin && <TwoStepVerificationCard userId={user.id} />}
 
           {/* My Businesses */}
           <div className="rounded-xl border border-border bg-card p-6 shadow-card">

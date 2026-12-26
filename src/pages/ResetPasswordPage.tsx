@@ -14,6 +14,9 @@ const ResetPasswordPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [recoveryMode, setRecoveryMode] = useState(false);
+  // Accounts with two-step verification must enter a code before changing the password.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -39,6 +42,13 @@ const ResetPasswordPage = () => {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!recoveryMode) return;
+    supabase.auth.mfa.getAuthenticatorAssuranceLevel().then(({ data }) => {
+      setNeedsCode(data?.nextLevel === "aal2" && data.currentLevel !== "aal2");
+    });
+  }, [recoveryMode]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== confirmPassword) {
@@ -52,6 +62,15 @@ const ResetPasswordPage = () => {
 
     setSubmitting(true);
     try {
+      if (needsCode) {
+        const { data: factors, error: factorError } = await supabase.auth.mfa.listFactors();
+        const factorId = factors?.totp[0]?.id;
+        if (factorError || !factorId) throw factorError ?? new Error("No authenticator found.");
+        const { error: codeError } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+        setCode("");
+        if (codeError) throw codeError;
+        setNeedsCode(false);
+      }
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       setSuccess(true);
@@ -125,6 +144,14 @@ const ResetPasswordPage = () => {
                   />
                 </div>
               </div>
+
+              {needsCode && (
+                <label className="block text-xs font-medium text-muted-foreground">Authenticator code
+                  <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                    className="mt-1.5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm tracking-widest text-foreground focus:border-primary focus:outline-none" />
+                </label>
+              )}
 
               <button
                 type="submit"

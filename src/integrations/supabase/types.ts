@@ -479,6 +479,40 @@ export type Database = {
         }
         Relationships: []
       }
+      phone_access_audit: {
+        Row: {
+          action: string
+          actor_id: string
+          id: number
+          mfa_verified_at: string | null
+          occurred_at: string
+          outcome: string
+          reason: string | null
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          id?: never
+          mfa_verified_at?: string | null
+          occurred_at?: string
+          outcome: string
+          reason?: string | null
+          target_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          id?: never
+          mfa_verified_at?: string | null
+          occurred_at?: string
+          outcome?: string
+          reason?: string | null
+          target_id?: string
+        }
+        Relationships: []
+      }
       plaid_connections: {
         Row: {
           access_token: string
@@ -816,6 +850,22 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      member_phone_access: {
+        Args: {
+          p_aal: string
+          p_action: string
+          p_actor: string
+          p_founder: string
+          p_mfa_at: string
+          p_reason: string
+          p_step_up_failed: boolean
+          p_target: string
+        }
+        Returns: {
+          result_outcome: string
+          result_value: string
+        }[]
       }
       move_to_dlq: {
         Args: {

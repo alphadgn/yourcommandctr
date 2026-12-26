@@ -17,14 +17,22 @@ run() { psql -X -q -v ON_ERROR_STOP=1 -h "$work" -U postgres -d postgres "$@"; }
 run -f "$root/supabase/tests/security/stub.sql"
 # Hosted-only extensions are not available locally; their objects are stubbed above.
 for f in "$root"/supabase/migrations/*.sql \
-         "$root"/drizzle/migrations/0003_*.sql "$root"/drizzle/migrations/000[4-9]_*.sql "$@"; do
+         "$root"/drizzle/migrations/0003_*.sql "$root"/drizzle/migrations/000[4-9]_*.sql \
+         "$root"/drizzle/migrations/00[1-9][0-9]_*.sql "$@"; do
   [ -f "$f" ] || continue
   sed -e '/^CREATE EXTENSION/d' -e 's/CREATE EXTENSION pg_cron;/NULL;/' "$f" > "$work/next.sql"
   run -1 -f "$work/next.sql" >/dev/null 2>"$work/err" || { echo "migration failed: $f"; cat "$work/err"; exit 1; }
 done
-status=0
-run -o /dev/null -f "$root/supabase/tests/security/authorization.sql" > "$work/out" 2>&1 || status=$?
-sed -n 's/^psql:[^ ]*: NOTICE: *ok/ok/p; /ERROR\|FAIL\|PASSED/p' "$work/out"
-[ $status = 0 ] || exit $status
+suite() { # sql file
+  status=0
+  run -o /dev/null -f "$1" > "$work/out" 2>&1 || status=$?
+  sed -n 's/^psql:[^ ]*: NOTICE: *ok/ok/p; /ERROR\|FAIL\|PASSED/p' "$work/out"
+  [ $status = 0 ] || exit $status
+}
+suite "$root/supabase/tests/security/authorization.sql"
+suite "$root/supabase/tests/security/phone_privacy.sql"
 . "$root/supabase/tests/security/concurrency.sh"
 echo ALL CONCURRENCY TESTS PASSED
+# Rehearse the release step that is not applied to the hosted database yet.
+run -1 -f "$root/supabase/release/phone_read_lock.sql" >/dev/null
+suite "$root/supabase/tests/security/after_phone_lock.sql"

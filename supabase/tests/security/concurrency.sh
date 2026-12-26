@@ -62,3 +62,19 @@ SQL
 out=$(run -c "BEGIN; $dealer SELECT pg_sleep(3); DELETE FROM public.vehicles WHERE id = '$v'; COMMIT;" 2>&1) && { wait; echo "DELETE output: $out"; }
 wait
 check "the bid survives a concurrent vehicle removal" "EXISTS (SELECT 1 FROM public.bids WHERE vehicle_id = '$v')"
+
+# Two reveal requests with the same authenticator code: only one gets the number.
+stamp=$(run -At -c "SELECT date_trunc('second', clock_timestamp())")
+reveal="SELECT result_outcome FROM public.member_phone_access(t.id('founder'), t.id('member'), 'reveal', 'account_support', t.id('founder'), false, 'aal2', '$stamp')"
+run -o /dev/null <<SQL &
+BEGIN;
+SET LOCAL ROLE service_role;
+$reveal;
+SELECT pg_sleep(2);
+COMMIT;
+SQL
+sleep 0.7
+second=$(run -At -c "SET ROLE service_role" -c "$reveal")
+wait
+[ "$second" = denied_mfa_reused ] || { echo "FAIL: simultaneous reveal with one code ($second)"; exit 1; }
+echo "ok  one code reveals once, also for simultaneous requests"

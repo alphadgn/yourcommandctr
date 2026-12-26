@@ -30,9 +30,9 @@
 - [x] Make business addresses open directions across listing screens and map popups; verify links.
 
 # Personal phone privacy, Option B (2026-12-26)
-- [ ] Add audited server access (masked / founder reveal with MFA) as forward migration and function.
-- [ ] Preview UI: user detail, founder reveal, two-step verification, password reset with a second step.
-- [ ] Synthetic database, function, app and browser checks; report live vs staged.
+- [x] Add audited server access (masked / founder reveal with MFA) as forward migration and function.
+- [x] Preview UI: user detail, founder reveal, two-step verification, password reset with a second step.
+- [x] Synthetic database, function, app and browser checks; report live vs staged.
 - [ ] Founder: set up two-step verification, then add the FOUNDER_USER_ID secret (user).
 - [ ] After user publishes and approves: apply supabase/release/phone_read_lock.sql.
 

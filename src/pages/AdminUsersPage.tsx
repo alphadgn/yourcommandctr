@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Trash2, Edit, X, Check, Building2, Plus, MapPin, Phone, Star, MessageSquare, Ban, RefreshCw } from "lucide-react";
+import { Users, Trash2, Edit, X, Check, Building2, Plus, MapPin, Phone, Star, MessageSquare, Ban, RefreshCw, Eye } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,6 +9,7 @@ import type { Enums, Tables } from "@/integrations/supabase/types";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { StarRating } from "@/components/reviews/BusinessReviews";
+import { MemberPhoneDialog } from "@/components/admin/MemberPhoneDialog";
 
 interface ManagedUser {
   user_id: string;
@@ -46,6 +47,7 @@ const AdminUsersPage = () => {
   const [editBizCity, setEditBizCity] = useState("");
   const [editBizState, setEditBizState] = useState("");
   const [editBizZip, setEditBizZip] = useState("");
+  const [detailUser, setDetailUser] = useState<ManagedUser | null>(null);
 
   const fetchData = async () => {
     const [profilesRes, rolesRes, bizRes, reviewsRes, blacklistRes] = await Promise.all([
@@ -327,6 +329,7 @@ const AdminUsersPage = () => {
                           </div>
                         ) : (
                           <div className="flex items-center justify-center gap-1">
+                            <button onClick={() => setDetailUser(u)} aria-label={`View details for ${u.name || "Unnamed"}`} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><Eye className="h-4 w-4" /></button>
                             <button onClick={() => startEdit(u)} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"><Edit className="h-4 w-4" /></button>
                             <button onClick={() => deleteUser(u.user_id)} className="rounded p-1.5 text-muted-foreground hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
                           </div>
@@ -428,6 +431,9 @@ const AdminUsersPage = () => {
           </div>
         )}
       </div>
+      {detailUser && authUser && (
+        <MemberPhoneDialog key={`${authUser.id}:${detailUser.user_id}`} member={detailUser} viewerId={authUser.id} onClose={() => setDetailUser(null)} />
+      )}
       <Footer />
     </div>
   );

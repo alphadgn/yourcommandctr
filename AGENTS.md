@@ -9,3 +9,5 @@
 - Dealer auction edits and bid placement must serialize on the same auction row, with wall-clock checks after locking; keep the authenticated client and invoker triggers so ownership/role policies remain authoritative. This prevents concurrent bidding from bypassing the pre-start, no-bids editing window.
 - `profiles` uses column-level read grants and private fields are read through owner-only `my_profile()`; grant new columns explicitly. Row rules cannot hide a column from administrators.
 - Auction child data (broadcasts, bid totals) takes its visibility from the `auctions` policy, never `USING (true)`. This keeps hidden auctions hidden in one place.
+- Another member's phone is served only by the `member-phone` function over a backend-only database function that decides and logs in one transaction; the founder comes only from the `FOUNDER_USER_ID` secret. This keeps roles from granting it and makes log failure reveal nothing.
+- Breaking privilege changes that the published app still depends on live in `supabase/release/` until after publication. The migration folders apply immediately to the live site.

@@ -71,6 +71,13 @@
       "when": 1798319000429,
       "tag": "0009_administrator_free_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798319686675,
+      "tag": "0010_phone_privacy_access_audit",
+      "breakpoints": true
     }
   ]
 }
