@@ -331,11 +331,10 @@ REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SC
 REVOKE TRUNCATE, REFERENCES, TRIGGER ON ALL TABLES IN SCHEMA public FROM authenticated;
 
 -- 12. Avatars still load by direct link; listing is limited to your own folder.
-ALTER POLICY "Avatar images are publicly accessible" ON storage.objects
-  TO authenticated
+DROP POLICY IF EXISTS "Avatar images are publicly accessible" ON storage.objects;
+CREATE POLICY "Users can list their own avatar" ON storage.objects
+  FOR SELECT TO authenticated
   USING (bucket_id = 'avatars' AND (storage.foldername(name))[1] = (SELECT auth.uid())::text);
-ALTER POLICY "Avatar images are publicly accessible" ON storage.objects
-  RENAME TO "Users can list their own avatar";
 
 -- 13. The older camera signaling topics stay as they are, but close for auctions whose host lost access.
 ALTER POLICY "Auction viewers receive host stream signals" ON realtime.messages
