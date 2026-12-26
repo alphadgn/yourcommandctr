@@ -143,3 +143,20 @@ The first deep scan's 22 code and 11 database entries are not retained one by on
 - Dealers can read only the winner's account identifier after the end; the app has no winner screen.
 - Noticed, not changed: an administrator's edit of another member's name does not save (no such permission exists), and ordinary members cannot read each other's names, so chat and reviews show a placeholder. Any owner can change a listing to a category that is shown free.
 - Unverified: live payments, email delivery, funded bidding, physical-device video, and the existing dealer account's historical approval.
+
+
+## Deep scan returned at 20:37 UTC — follow-up
+
+The scan ran against saved revision `8fdf91b`, before final commit `1b5ee19`; its result is marked out of date. It lists 12 entries, not a clearance of the current code. No findings were suppressed or manually cleared.
+
+| Returned entry | Reconciliation |
+|---|---|
+| Former members can change profile names | New applicable gap: fixed by forward migration `0008_removed_account_write_lock`. Role-less accounts cannot add/change/remove profiles, businesses, reviews or replies, upload/update avatars, or bid. Current members keep these paths. |
+| Anyone can put a business on the map | Business-policy decision pending: free categories have intentionally immediate visibility. Asked whether free listings should be open to all signed-in members or only administrators. No policy changed on this point. |
+| Backdated reviews | Already covered by `set_review_timestamps` in 0007; synthetic test passed. |
+| Role lookup; email delete/read/move | Old snapshot claims contradict live grants and tests documented above. No redundant grants added. |
+| Backdated replies/messages; map labels; self-premium; reinstatement overwrite | Old snapshot claims; fixes documented above remain applied/verified. |
+
+Recheck: 149 local authorization/concurrency checks passed through 0008; basic scan returned no findings. All 335 business rows remain. The latest platform typecheck passed. No public frontend publish, real transactions or emails.
+
+A new deep scan was requested but the tool refused because the previous scan had just finished. It instructs the user to start a scan in the Security view. A current-revision deep result remains outstanding.

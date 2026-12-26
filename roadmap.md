@@ -23,5 +23,8 @@
 # Remaining defensive fixes (2026-12-26)
 - [x] Map labels, server timestamps, ban history, self-premium, profile/bidder privacy, hidden auction access.
 - [x] Local regression tests, typecheck, build, basic scan, report reconciliation.
-- [ ] Deep scan re-run on the saved fixes, then update the report.
+- [ ] Current-revision deep scan: earlier result was stale; immediate retry refused. User can start it in Security.
 - [ ] After user publishes: apply the profile phone read lock (SQL in the security report).
+
+- [x] Fix removed-account writes and bidding; verify 149 local checks and basic scan.
+- [ ] Free-category listing access awaits the user's answer.

@@ -57,6 +57,13 @@
       "when": 1798317050649,
       "tag": "0007_remaining_defensive_fixes",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798317948588,
+      "tag": "0008_removed_account_write_lock",
+      "breakpoints": true
     }
   ]
 }
