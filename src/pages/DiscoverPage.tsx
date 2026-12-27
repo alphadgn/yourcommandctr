@@ -15,6 +15,7 @@ import ServiceListingContainer from "@/components/discover/ServiceListingContain
 import type { Tables } from "@/integrations/supabase/types";
 import { formatListingAddress, isShownToCustomers, mapPosition } from "@/lib/mapPins";
 import { businessServices as serviceFilters, normalizeBusinessType, getBusinessTypeLabel, businessTypeSearchText, type ServiceFilter } from "@/lib/businessServices";
+import { withinDiscoverRadius } from "@/lib/discoverRadius";
 
 type Business = Tables<"businesses">;
 
@@ -130,15 +131,6 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, onSetLocation,
 
 const defaultActiveFilters: ServiceFilter[] = serviceFilters.map((filter) => filter.key);
 
-// Haversine distance in miles
-const haversineDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-  const R = 3958.8;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a = Math.sin(dLat / 2) ** 2 + Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-};
-
 const is24Hour = (biz: Business): boolean => {
   const openDays = biz.open_days || [];
   if (openDays.length !== 7) return false;
@@ -178,22 +170,35 @@ const DiscoverPage = () => {
   const [activeFilters, setActiveFilters] = useState<ServiceFilter[]>(defaultActiveFilters);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [searchRadius, setSearchRadius] = useState(100);
+  const [locationStatus, setLocationStatus] = useState<"locating" | "ready" | "denied" | "unavailable">("locating");
+  const [radiusLoading, setRadiusLoading] = useState(!!user);
   const [locating, setLocating] = useState<Business | null>(null);
 
-  // Get user location
-  useEffect(() => {
-    navigator.geolocation?.getCurrentPosition(
-      (pos) => setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => {} // silently fail
+  const locateUser = () => {
+    setLocationStatus("locating");
+    setUserLocation(null);
+    if (!navigator.geolocation) { setLocationStatus("unavailable"); return; }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setLocationStatus("ready"); },
+      (error) => setLocationStatus(error.code === 1 ? "denied" : "unavailable"),
+      { timeout: 10000, maximumAge: 60000 }
     );
-  }, []);
+  };
+  useEffect(() => { locateUser(); }, []);
 
   // Load user's search radius preference
   useEffect(() => {
+    let cancelled = false;
+    setSearchRadius(100);
+    setRadiusLoading(!!user);
     if (!user) return;
-    supabase.from("profiles").select("search_radius_miles").eq("user_id", user.id).single().then(({ data }) => {
+    supabase.from("profiles").select("search_radius_miles").eq("user_id", user.id).single().then(({ data, error }) => {
+      if (cancelled) return;
       if (data?.search_radius_miles) setSearchRadius(data.search_radius_miles);
+      if (error) toast.error("Could not load your saved radius. Using 100 miles.");
+      setRadiusLoading(false);
     });
+    return () => { cancelled = true; };
   }, [user]);
 
   useEffect(() => {
@@ -227,16 +232,9 @@ const DiscoverPage = () => {
         businessTypeSearchText(b.type).toLowerCase().includes(searchQuery);
       if (!matchesSearch) return false;
 
-      // Skip radius filtering for national businesses (insurance, auto parts chains).
-      // A listing with no usable point has no known distance, so it stays searchable.
-      const skipRadius = ["insurance_provider", "auto_parts_new", "auto_parts_used"].includes(b.type);
-      const position = mapPosition(b);
-      if (!skipRadius && userLocation && position) {
-        if (haversineDistance(userLocation.lat, userLocation.lng, position[0], position[1]) > searchRadius) return false;
-      }
-      return true;
+      return !radiusLoading && withinDiscoverRadius(b, userLocation, searchRadius);
     });
-  }, [businesses, isAdmin, search, userLocation, searchRadius]);
+  }, [businesses, isAdmin, search, userLocation, searchRadius, radiusLoading]);
 
   // Memoized so that unrelated screen updates do not redraw the map and close an open popup.
   const filtered = useMemo(() => searchScopedBusinesses.filter((b) => {
@@ -340,8 +338,14 @@ const DiscoverPage = () => {
         </div>
 
         {/* Map container */}
+        <div role="status" aria-label="Search radius and location" className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <span className="font-semibold text-foreground">{radiusLoading ? "Loading saved radius…" : `Search radius: ${searchRadius} miles · All categories`}</span>
+          <span>{locationStatus === "ready" ? "Location active · Distances from your current location" : locationStatus === "locating" ? "Finding your location…" : locationStatus === "denied" ? "Location permission denied. Allow location access to see nearby services." : "Location unavailable. Enable location access and try again."}</span>
+          {(locationStatus === "denied" || locationStatus === "unavailable") && <button type="button" onClick={locateUser} className="rounded-md border border-border px-3 py-1 text-foreground">Retry location</button>}
+          <Link to="/profile" className="text-primary underline">Change radius</Link>
+        </div>
         <div className="relative mb-2">
-          <ServiceMap listings={filtered} color={getStatusColor} typeLabel={(b) => getBusinessTypeLabel(b.type)} />
+          <ServiceMap listings={filtered} searchLocation={userLocation} searchRadius={searchRadius} color={getStatusColor} typeLabel={(b) => getBusinessTypeLabel(b.type)} />
 
           <AnimatePresence>
             {showLegend && (
@@ -382,19 +386,19 @@ const DiscoverPage = () => {
             )}
           </AnimatePresence>
         </div>
-        {!loading && isAdmin && (
+        {!loading && (
           <p className="mb-4 text-xs text-muted-foreground" role="status">
             {filtered.length} {filtered.length === 1 ? "listing" : "listings"} · {pinnedCount} pinned on the map
-            {notShownCount > 0 && ` · ${notShownCount} not shown to customers`}
+            {isAdmin && notShownCount > 0 && ` · ${notShownCount} not shown to customers`}
           </p>
         )}
 
-        <ServiceListingContainer resetKey={`${search}:${activeFilters.join(",")}`}>
+        <ServiceListingContainer resetKey={`${search}:${activeFilters.join(",")}:${searchRadius}:${userLocation?.lat}:${userLocation?.lng}`}>
           {loading ? (
             <div className="flex justify-center py-8"><div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
           ) : filtered.length === 0 ? (
             <p className="text-center text-sm text-muted-foreground py-8">
-              No businesses found. {businesses.length === 0 ? "Businesses with active subscriptions will appear here." : "Try a different search."}
+              {locationStatus !== "ready" ? "Nearby listings will appear once your location is available." : radiusLoading ? "Loading your search radius…" : `No businesses found within ${searchRadius} miles. Try a different search or increase your radius.`}
             </p>
           ) : (
             filtered.map((biz) => (

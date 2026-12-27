@@ -113,6 +113,13 @@
       "when": 1798336437284,
       "tag": "0015_require_approved_auction_hosts",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798337519077,
+      "tag": "0016_add_auto_transport_service",
+      "breakpoints": true
     }
   ]
 }

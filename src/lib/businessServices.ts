@@ -4,6 +4,7 @@ import { Car, FileText, Gavel, KeyRound, Package, Recycle, Shield, Truck, Users,
 export const businessServices = [
   { key: "title_service", label: "Title Svc", registrationLabel: "Title Service", icon: FileText, aliases: ["title_service", "title_company"] },
   { key: "tow", label: "Towing", registrationLabel: "Tow Service", icon: Truck, aliases: ["tow", "towing_service"] },
+  { key: "auto_transport", label: "Auto Transport", registrationLabel: "Auto Transport", icon: Truck, aliases: ["auto_transport"], keywords: "vehicle shipping car hauling" },
   { key: "repair", label: "Repair Shops / Mechanical Repairs", registrationLabel: "Repair Shop / Mechanical Repairs", icon: Wrench, aliases: ["repair", "repair_shop"], keywords: "mechanical repairs mechanic" },
   { key: "body_repair", label: "Body Repair", registrationLabel: "Body Repair", icon: Paintbrush, aliases: ["body_repair"] },
   { key: "locksmith", label: "Lockouts / Locksmiths", registrationLabel: "Lockouts / Locksmiths", icon: KeyRound, aliases: ["locksmith"] },

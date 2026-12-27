@@ -1,0 +1,2 @@
+ALTER TABLE public.businesses DROP CONSTRAINT businesses_type_check;
+ALTER TABLE public.businesses ADD CONSTRAINT businesses_type_check CHECK (type = ANY (ARRAY['dealer','dealership','broker','parts_store','title_service','insurance_provider','repair','tow','auto_parts_new','auto_parts_used','body_repair','locksmith','glass_repair','tires','local_auction','auto_transport']::text[]));

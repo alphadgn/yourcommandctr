@@ -1,3 +1,8 @@
+# Discover radius and Auto Transport (2026-12-27, preview only)
+- [x] Apply radius to every category; show location status and re-fit filtered map, including empty results. Unknown distances do not fall back to nationwide results.
+- [x] Add Auto Transport without duplicate choices or listing edits; registration checked without submission.
+- [x] Verify 129 tests, build OK, desktop/mobile 50-mile checks using real permitted listings (13 near Atlanta), all 14 synthetic category cases, ten-card scrolling and denied/unavailable location states. No frontend publication.
+
 # Service scrolling and approved hosting (2026-12-27)
 - [x] Limit Discover’s list to ten cards with internal scrolling; desktop/mobile retain all 324 visible listings and scroll to the last card.
 - [x] Enforce explicit broker approval across auction creation and media access; preserve viewer-only joining and dealer edits. Administrators oversee, never stream.

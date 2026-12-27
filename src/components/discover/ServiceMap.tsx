@@ -3,6 +3,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { formatDirectionsHref, formatPhoneHref, openExternalProtocol } from "@/lib/contactLinks";
 import { branchLabel, formatListingAddress, groupOverlapping, mapPosition, nonOverlappingLabels, type ListingLocation } from "@/lib/mapPins";
+import type { SearchLocation } from "@/lib/discoverRadius";
 
 export type MapListing = ListingLocation & {
   id: string;
@@ -14,6 +15,8 @@ type Props<T extends MapListing> = {
   listings: T[];
   color: (listing: T) => string;
   typeLabel: (listing: T) => string;
+  searchLocation?: SearchLocation | null;
+  searchRadius?: number;
 };
 
 // Standard OpenStreetMap tiles: interactive viewing only, with credit, under the browser's own cache.
@@ -28,12 +31,11 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, s
   return node;
 };
 
-const ServiceMap = <T extends MapListing>({ listings, color, typeLabel }: Props<T>) => {
+const ServiceMap = <T extends MapListing>({ listings, color, typeLabel, searchLocation, searchRadius = 100 }: Props<T>) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tilesRef = useRef<L.TileLayer | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
-  const fittedRef = useRef(false);
   const describe = useRef({ color, typeLabel });
   describe.current = { color, typeLabel };
   const [tileProblem, setTileProblem] = useState<"none" | "partial" | "all">("none");
@@ -58,7 +60,7 @@ const ServiceMap = <T extends MapListing>({ listings, color, typeLabel }: Props<
     tilesRef.current = tiles;
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
-    return () => { map.remove(); mapRef.current = null; fittedRef.current = false; };
+    return () => { map.remove(); mapRef.current = null; };
   }, []);
 
   useEffect(() => {
@@ -200,12 +202,14 @@ const ServiceMap = <T extends MapListing>({ listings, color, typeLabel }: Props<
     // Grouping depends on zoom only. Redrawing on every pan would close an open popup.
     map.on("zoomend", render);
     render();
-    if (!fittedRef.current && pinned.length > 0) {
-      fittedRef.current = true;
-      map.fitBounds(L.latLngBounds(pinned.map((p) => p.position)), { padding: [40, 40], maxZoom: 12 });
+    if (pinned.length > 0) {
+      map.fitBounds(L.latLngBounds(pinned.map((p) => p.position)), { padding: [40, 40], maxZoom: 12, animate: false });
+    } else if (searchLocation) {
+      const bounds = L.latLng(searchLocation.lat, searchLocation.lng).toBounds(searchRadius * 1609.344 * 2);
+      map.fitBounds(bounds, { padding: [20, 20], maxZoom: 12, animate: false });
     }
     return () => { map.off("zoomend", render); };
-  }, [listings]);
+  }, [listings, searchLocation, searchRadius]);
 
   return (
     <div className="relative">
