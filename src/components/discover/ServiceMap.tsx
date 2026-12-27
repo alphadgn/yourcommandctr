@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import { formatDirectionsHref, formatPhoneHref, openExternalProtocol } from "@/lib/contactLinks";
 import { branchLabel, formatListingAddress, groupOverlapping, mapPosition, nonOverlappingLabels, type ListingLocation } from "@/lib/mapPins";
 import type { SearchLocation } from "@/lib/discoverRadius";
+import { textLabel } from "@/lib/mapLabels";
 
 export type MapListing = ListingLocation & {
   id: string;
@@ -193,7 +194,7 @@ const ServiceMap = <T extends MapListing>({ listings, color, typeLabel, searchLo
         });
         L.marker(position, { icon, title: text, alt: text })
           // A text node keeps a stored name from being read as HTML.
-          .bindTooltip(element("span", text), { permanent: labelled.has(index), direction: "top", offset: [0, -10], className: "dark-tooltip" })
+          .bindTooltip(textLabel(text), { permanent: labelled.has(index), direction: "top", offset: [0, -10], className: "dark-tooltip" })
           .bindPopup(details(listing), { className: "dark-popup" })
           .addTo(layer);
       });

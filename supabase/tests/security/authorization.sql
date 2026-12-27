@@ -121,7 +121,7 @@ SELECT t.rows('admin can activate a subscription', format($$UPDATE public.busine
 SELECT t.act('dealer');
 SELECT t.denied('unapproved dealer cannot create an auction',
   $$SELECT public.create_auction_with_vehicle('a','',now()+interval '1 day',now()+interval '2 days','webrtc','', '', 'Ford','F150',2020,'Good',100)$$,
-  'Only dealers');
+  'Only approved dealers and brokers');
 SELECT t.act('admin');
 SELECT t.rows('admin approves a dealer', format($$UPDATE public.user_roles SET role = 'dealer' WHERE user_id = %L$$, t.id('dealer')), 1);
 SELECT t.act('dealer');
@@ -144,7 +144,7 @@ SELECT t.rows('removed dealer cannot edit a vehicle', format($$UPDATE public.veh
 SELECT t.ok('removed dealer no longer sees bidders', (SELECT count(*) FROM public.bids) = 0);
 SELECT t.denied('removed dealer cannot create an auction',
   $$SELECT public.create_auction_with_vehicle('a','',now()+interval '1 day',now()+interval '2 days','webrtc','', '', 'Ford','F150',2020,'Good',100)$$,
-  'Only dealers');
+  'Only approved dealers and brokers');
 SET ROLE anon; SELECT t.act('nobody');
 SELECT t.ok('public no longer sees the removed dealer''s open auctions',
   (SELECT count(*) FROM public.auctions) = 0 AND (SELECT count(*) FROM public.vehicles) = 0);
