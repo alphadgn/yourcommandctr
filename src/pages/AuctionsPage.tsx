@@ -11,6 +11,7 @@ import { useAuctionRealtime } from "@/hooks/useAuctionRealtime";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
+import { Link as RouterLink } from "react-router-dom";
 import { toast } from "sonner";
 import { validateMediaUrl } from "@/lib/mediaUrls";
 
@@ -103,8 +104,10 @@ const isWebStreamUrl = (value: string) => {
 const getErrorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
-const AuctionsPage = () => {
-  const { role, user } = useAuth();
+// `manage` is the separate Host & Manage page. Without it (Join Auction and all
+// normal browsing) the page is watch-and-bid only for every role.
+const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
+  const { role, user, roleLoading } = useAuth();
   const isAdmin = role === "admin";
   const [filter, setFilter] = useState<"all" | "live" | "upcoming" | "ended">("all");
   const [auctions, setAuctions] = useState<AuctionView[]>([]);
@@ -112,7 +115,7 @@ const AuctionsPage = () => {
   const [loadingAuctions, setLoadingAuctions] = useState(true);
   const [showHostModal, setShowHostModal] = useState(false);
   const [hosting, setHosting] = useState(false);
-  const [canHost, setCanHost] = useState(false);
+  const canHost = Boolean(user) && (role === "admin" || role === "dealer");
   const [bidAmount, setBidAmount] = useState("");
   const [placing, setPlacing] = useState(false);
   const [bankConnected, setBankConnected] = useState(false);
@@ -137,9 +140,14 @@ const AuctionsPage = () => {
   });
   const [clock, setClock] = useState(() => Date.now());
 
+  // Dealers manage their own auctions; administrators keep oversight of all.
+  const pageAuctions =
+    manage && !isAdmin
+      ? auctions.filter((auction) => auction.creatorId === user?.id)
+      : auctions;
   const selectedAuction =
-    auctions.find((auction) => auction.id === selectedAuctionId) ??
-    auctions[0] ??
+    pageAuctions.find((auction) => auction.id === selectedAuctionId) ??
+    pageAuctions[0] ??
     null;
   const selectedAuctionStatus = selectedAuction
     ? effectiveAuctionStatus(selectedAuction, clock)
@@ -319,11 +327,7 @@ const AuctionsPage = () => {
   }, [fetchAuctions]);
 
   useEffect(() => {
-    if (!user) {
-      setCanHost(false);
-      return;
-    }
-    setCanHost(isAdmin || role === "dealer");
+    if (!user) return;
 
     const check = async () => {
       // Check bank connection (using safe view that excludes access_token)
@@ -347,7 +351,7 @@ const AuctionsPage = () => {
       setIsBlacklisted((blacklist && blacklist.length > 0) || false);
     };
     check();
-  }, [user, isAdmin, role]);
+  }, [user]);
 
   const connectBank = async () => {
     if (!user) { toast.error("Please sign in first"); return; }
@@ -439,8 +443,8 @@ const AuctionsPage = () => {
 
   const filtered =
     filter === "all"
-      ? auctions
-      : auctions.filter(
+      ? pageAuctions
+      : pageAuctions.filter(
           (auction) => effectiveAuctionStatus(auction, clock) === filter,
         );
 
@@ -553,6 +557,33 @@ const AuctionsPage = () => {
     }
   };
 
+  if (manage && (roleLoading || !canHost)) {
+    return (
+      <div className="min-h-full flex flex-col">
+        <div className="flex-1 p-4 md:p-6">
+          <BackButton />
+          {roleLoading ? (
+            <div className="flex min-h-64 items-center justify-center">
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              <span className="sr-only">Checking your access</span>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-border bg-card px-6 py-16 text-center">
+              <h1 className="font-heading text-xl font-bold text-foreground">Host & Manage Auctions</h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Only approved dealers and administrators can host auctions.
+              </p>
+              <RouterLink to="/auctions" className="mt-4 inline-block text-sm font-semibold text-primary hover:underline">
+                Watch and bid on auctions
+              </RouterLink>
+            </div>
+          )}
+        </div>
+        <Footer />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-full flex flex-col">
       <div className="flex-1 p-4 md:p-6">
@@ -561,10 +592,10 @@ const AuctionsPage = () => {
           <div className="min-w-0">
             <h1 className="text-2xl font-heading font-bold text-foreground md:text-3xl">
               <Gavel className="inline h-7 w-7 text-primary mr-2" />
-              Vehicle Auctions
+              {manage ? "Host & Manage Auctions" : "Vehicle Auctions"}
             </h1>
             <div className="mt-1 flex items-center gap-2 text-sm text-muted-foreground">
-              <span>Bid on vehicles in real-time</span>
+              <span>{manage ? "Go live and edit auctions" : "Bid on vehicles in real-time"}</span>
               <span
                 className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   realtimeStatus === "connected"
@@ -591,7 +622,7 @@ const AuctionsPage = () => {
               </span>
             </div>
           </div>
-          {canHost && (
+          {manage && (
             <button
               aria-label="Host Auction"
               onClick={() => setShowHostModal(true)}
@@ -603,7 +634,7 @@ const AuctionsPage = () => {
         </div>
 
         {/* Bank Connection & Blacklist Status */}
-        {user && (
+        {user && !manage && (
           <div className="mb-4 space-y-2">
             {isBlacklisted && (
               <div className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3">
@@ -674,6 +705,7 @@ const AuctionsPage = () => {
                 auctionStatus={selectedAuctionStatus ?? "upcoming"}
                 streamMode={selectedAuction.streamMode}
                 streamUrl={selectedAuction.streamUrl}
+                hosting={manage}
               />
               <div className="p-5">
                 <h2 className="font-heading text-xl font-bold text-foreground">{selectedAuction.title}</h2>
@@ -696,8 +728,10 @@ const AuctionsPage = () => {
                     </p>
                   </div>
                 </div>
-                <AuctionTermsEditor auction={selectedAuction} userId={user?.id ?? null} role={role} onSaved={fetchAuctions} />
-                {selectedAuctionStatus === "live" && (
+                {manage && (
+                  <AuctionTermsEditor auction={selectedAuction} userId={user?.id ?? null} role={role} onSaved={fetchAuctions} />
+                )}
+                {!manage && selectedAuctionStatus === "live" && (
                   <div className="mt-4">
                     {!user ? (
                       <p className="text-xs text-muted-foreground text-center py-2">Sign in to place a bid</p>
@@ -777,10 +811,12 @@ const AuctionsPage = () => {
           <div className="rounded-xl border border-dashed border-border bg-card px-6 py-16 text-center">
             <Gavel className="mx-auto h-10 w-10 text-muted-foreground/40" />
             <h2 className="mt-3 font-heading text-lg font-bold text-foreground">
-              No auctions are scheduled
+              {manage ? "You have no auctions yet" : "No auctions are scheduled"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              New auctions will appear here instantly when an auctioneer creates one.
+              {manage
+                ? "Press Host Auction to create your first one."
+                : "New auctions will appear here instantly when an auctioneer creates one."}
             </p>
           </div>
         )}
@@ -788,7 +824,7 @@ const AuctionsPage = () => {
 
       {/* Host Auction Modal */}
       <AnimatePresence>
-        {showHostModal && (
+        {manage && showHostModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

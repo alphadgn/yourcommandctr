@@ -35,6 +35,8 @@ export type AuctionStreamPanelProps = {
   auctionStatus: AuctionStatus;
   streamMode: StreamMode;
   streamUrl: string | null;
+  /** Only the Host & Manage page sets this. Everywhere else is watch-only, owners included. */
+  hosting?: boolean;
 };
 
 const busyStatuses = new Set([
@@ -93,8 +95,9 @@ export const AuctionStreamPanel = ({
   auctionStatus,
   streamMode,
   streamUrl,
+  hosting = false,
 }: AuctionStreamPanelProps) => {
-  const isHost = Boolean(currentUserId && currentUserId === creatorId);
+  const isHost = hosting && Boolean(currentUserId && currentUserId === creatorId);
   const externalVideoRef = useRef<HTMLVideoElement>(null);
   const rtcVideoRef = useRef<HTMLVideoElement>(null);
   const [externalPlayback, setExternalPlayback] =

@@ -11,3 +11,4 @@
 - Auction child data (broadcasts, bid totals) takes its visibility from the `auctions` policy, never `USING (true)`. This keeps hidden auctions hidden in one place.
 - Another member's phone is served only by the `member-phone` function over a backend-only database function that decides and logs in one transaction; the founder comes only from the `FOUNDER_USER_ID` secret. This keeps roles from granting it and makes log failure reveal nothing.
 - Breaking privilege changes that the published app still depends on live in `supabase/release/` until after publication. The migration folders apply immediately to the live site.
+- Auction pages are watch-only; only `/manage-auctions` asks `media-token` for `mode: 'host'`. A request without a mode still hosts for the owner so the published app keeps working; require the mode after publication.

@@ -38,7 +38,9 @@ const App = () => (
             <Route element={<AppLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/discover" element={<DiscoverPage />} />
-              <Route path="/auctions" element={<AuctionsPage />} />
+              <Route path="/auctions" element={<AuctionsPage key="join" />} />
+              {/* Distinct keys: switching between watching and hosting must drop the media connection. */}
+              <Route path="/manage-auctions" element={<ProtectedRoute><AuctionsPage key="manage" manage /></ProtectedRoute>} />
               <Route path="/messages" element={<MessagesPage />} />
               <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
               <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />

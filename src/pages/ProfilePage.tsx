@@ -1,16 +1,17 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
-import { User, Mail, Phone, MapPin, CreditCard, Shield, LogOut, CheckCircle, RefreshCw, ExternalLink, Building2, Trash2, Camera, Pencil } from "lucide-react";
+import { User, Mail, Phone, MapPin, CreditCard, Shield, LogOut, CheckCircle, RefreshCw, ExternalLink, Building2, Trash2, Camera, Pencil, Search, X } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { TwoStepVerificationCard } from "@/components/auth/TwoStepVerificationCard";
 import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import { supabase } from "@/integrations/supabase/client";
 import { isShownToCustomers } from "@/lib/mapPins";
+import { filterBusinesses } from "@/lib/businessSearch";
 
 interface BusinessRow {
   id: string;
@@ -53,19 +54,45 @@ const ProfilePage = () => {
   const [savingRadius, setSavingRadius] = useState(false);
 
   const isAdmin = role === "admin";
+  const [searchParams, setSearchParams] = useSearchParams();
+  const businessQuery = isAdmin ? searchParams.get("business") ?? "" : "";
+  const shownBusinesses = filterBusinesses(businesses, businessQuery);
+  const businessListRef = useRef<HTMLDivElement>(null);
+  const setBusinessQuery = (value: string) => {
+    setSearchParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (value) next.set("business", value);
+      else next.delete("business");
+      return next;
+    }, { replace: true });
+    if (businessListRef.current) businessListRef.current.scrollTop = 0;
+  };
 
   useEffect(() => {
     if (!user) return;
+    let cancelled = false;
     const fetchBusinesses = async () => {
-      let query = supabase.from("businesses").select("*");
-      if (!isAdmin) {
-        query = query.eq("owner_id", user.id);
+      // Read every page, so search covers all permitted rows and not one capped response.
+      const rows: BusinessRow[] = [];
+      for (;;) {
+        let query = supabase.from("businesses").select("*");
+        if (!isAdmin) {
+          query = query.eq("owner_id", user.id);
+        }
+        const { data, error } = await query
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(rows.length, rows.length + 999);
+        if (error) { toast.error("Could not load businesses"); break; }
+        if (!data?.length) break;
+        rows.push(...(data as BusinessRow[]));
       }
-      const { data } = await query.order("created_at", { ascending: false });
-      setBusinesses((data as BusinessRow[]) || []);
+      if (cancelled) return;
+      setBusinesses(rows);
       setBizLoading(false);
     };
     fetchBusinesses();
+    return () => { cancelled = true; };
   }, [user, isAdmin]);
 
   useEffect(() => {
@@ -263,19 +290,52 @@ const ProfilePage = () => {
 
           {/* My Businesses */}
           <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-            <div className="flex items-center justify-center mb-4 gap-2">
+            <div className="flex flex-wrap items-center justify-center mb-4 gap-2">
               <Building2 className="h-5 w-5 text-primary" />
               <h3 className="font-heading text-lg font-bold text-foreground">{isAdmin ? "All Businesses" : "My Businesses"}</h3>
+              {isAdmin && (
+                <div className="relative order-last w-full sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <input
+                    type="search"
+                    value={businessQuery}
+                    onChange={(e) => setBusinessQuery(e.target.value)}
+                    aria-label="Search businesses by name, type or address"
+                    placeholder="Name, type or address"
+                    className="w-full rounded-lg border border-border bg-secondary py-1.5 pl-8 pr-9 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+                  />
+                  {businessQuery && (
+                    <button type="button" onClick={() => setBusinessQuery("")} aria-label="Clear search" className="absolute right-0 top-0 flex h-full w-9 items-center justify-center text-muted-foreground hover:text-foreground">
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              )}
               <Link to="/register-business" className="rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 ml-auto">+ Register</Link>
             </div>
+
+            {isAdmin && !bizLoading && (
+              <p role="status" className="mb-2 text-center text-xs text-muted-foreground">
+                {businessQuery.trim() ? `${shownBusinesses.length} of ${businesses.length} businesses` : `${businesses.length} businesses`}
+              </p>
+            )}
 
             {bizLoading ? (
               <div className="flex justify-center py-4"><div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
             ) : businesses.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-4">No businesses registered yet.</p>
+            ) : shownBusinesses.length === 0 ? (
+              <div className="py-4 text-center">
+                <p className="text-sm text-muted-foreground break-words">No businesses match “{businessQuery}”.</p>
+                <button type="button" onClick={() => setBusinessQuery("")} className="mt-2 text-sm font-semibold text-primary hover:underline">Show all businesses</button>
+              </div>
             ) : (
-              <div className="space-y-3">
-                {businesses.map((biz) => {
+              <div
+                ref={businessListRef}
+                className={isAdmin ? "max-h-[min(70dvh,73rem)] space-y-3 overflow-y-auto pr-1" : "space-y-3"}
+                {...(isAdmin ? { role: "region", "aria-label": "Business list", tabIndex: 0 } : {})}
+              >
+                {shownBusinesses.map((biz) => {
                   const address = formatAddress(biz);
                   return (
                     <div key={biz.id} className="flex items-start gap-3 rounded-lg border border-border bg-secondary p-3">

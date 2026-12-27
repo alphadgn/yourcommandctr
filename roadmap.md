@@ -43,9 +43,10 @@
 
 
 # Map, Join Auction and business search (2026-12-26, preview only)
-- [ ] Map: OpenStreetMap tiles with tile-failure notice; pin only verified points; branch chooser; admin correction form.
+- [x] Map: OpenStreetMap tiles with tile-failure notice; pin only verified points; branch chooser; admin correction form.
 - [x] Imported parts and insurance listings (332) shown and pinned without verification; other categories still need it.
-- [ ] Join Auction viewer-only for every role; separate Host & Manage entry; server host grant needs hosting mode.
-- [ ] Profile: live search and ten-card scrolling list for All Businesses.
-- [ ] Tests, build, desktop and mobile preview checks; report unresolved listings.
+- [x] Join Auction viewer-only for every role; separate Host & Manage entry; server host grant needs hosting mode.
+- [x] Profile: live search and ten-card scrolling list for All Businesses.
+- [x] Tests, build, desktop and mobile preview checks; report unresolved listings.
+- [ ] Real camera broadcast watched from a second device (needs a live auction and user devices).
 - [ ] After publish: require the hosting mode in media-token (remove the older-app fallback).

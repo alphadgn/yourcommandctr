@@ -13,6 +13,8 @@ interface AuthContextType {
   profile: { name: string | null; business_name: string | null; avatar_url: string | null; phone: string | null } | null;
   role: AppRole | null;
   loading: boolean;
+  /** True until the signed-in account's role has been read. */
+  roleLoading: boolean;
   signUp: (email: string, password: string, role: AppRole, name?: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -26,6 +28,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [profile, setProfile] = useState<AuthContextType["profile"]>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
+  const [roleUserId, setRoleUserId] = useState<string | null>(null);
 
   const fetchUserData = async (userId: string) => {
     const [profileRes, roleRes] = await Promise.all([
@@ -35,6 +38,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     ]);
     if (profileRes.data) setProfile(profileRes.data);
     if (roleRes.data) setRole(roleRes.data.role);
+    setRoleUserId(userId);
   };
 
   useEffect(() => {
@@ -46,6 +50,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       } else {
         setProfile(null);
         setRole(null);
+        setRoleUserId(null);
       }
       setLoading(false);
     });
@@ -84,7 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useInactivityTimer(!!user);
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, role, loading, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ session, user, profile, role, loading, roleLoading: loading || (!!user && roleUserId !== user.id), signUp, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

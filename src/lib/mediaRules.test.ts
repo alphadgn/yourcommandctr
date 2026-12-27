@@ -6,6 +6,8 @@ const auction={id:'a',creator_id:'owner',status:'live',start_time:'2026-12-26T12
 const now=Date.parse('2026-12-26T13:00:00Z');
 describe('media authorization rules',()=>{
  it('only the stored auction creator is a host',()=>{expect(auctionMediaAccess(auction,'owner',now).host).toBe(true);expect(auctionMediaAccess(auction,'viewer',now).host).toBe(false);});
+ it('an owner who joins as a viewer gets no publishing rights',()=>{expect(auctionMediaAccess(auction,'owner',now,'viewer').host).toBe(false);});
+ it('hosting needs the owner to ask for it explicitly',()=>{expect(auctionMediaAccess(auction,'owner',now,'host').host).toBe(true);expect(()=>auctionMediaAccess(auction,'someone-else',now,'host')).toThrow('owner');});
  it('rooms are isolated by auction id',()=>{expect(auctionMediaAccess(auction,'owner',now).room).toBe('auction-a');expect(auctionMediaAccess({...auction,id:'b'},'owner',now).room).toBe('auction-b');});
  it.each(['ended','cancelled','canceled'])('rejects %s auctions',(status)=>{expect(()=>auctionMediaAccess({...auction,status},'owner',now)).toThrow('ended');});
  it('gives no media access to a suspended auction, the host included',()=>{expect(()=>auctionMediaAccess({...auction,host_suspended:true},'owner',now)).toThrow('not available');expect(()=>auctionMediaAccess({...auction,host_suspended:true},'viewer',now)).toThrow('not available');});

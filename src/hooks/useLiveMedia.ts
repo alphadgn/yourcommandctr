@@ -22,17 +22,17 @@ export function useLiveMedia(request: MediaRequest, userId: string | null, isHos
   if(microphoneOwner===owner.current) microphoneOwner=null;
   setLocalStream(null);setRemoteStream(null);setViewerCount(0);setMuted(true);setAudioEnabled(false);audioReady.current=false;setSpeakers([]);
  },[]);
- useEffect(()=>{cleanup();setStatus(userId?'idle':'sign-in-required');setError(null);return cleanup;},[key,userId,cleanup]);
+ useEffect(()=>{cleanup();setStatus(userId?'idle':'sign-in-required');setError(null);return cleanup;},[key,userId,isHost,cleanup]);
  const invoke=useCallback(async(action='join')=>{
   const req=requestRef.current;
-  const {data,error:invokeError}=await supabase.functions.invoke('media-token',{body:{...req,sessionId:session.current,...(req.kind==='auction'?{action}:{})}});
+  const {data,error:invokeError}=await supabase.functions.invoke('media-token',{body:{...req,sessionId:session.current,...(req.kind==='auction'?{action,mode:isHost?'host':'viewer'}:{})}});
   if(invokeError) {
    let message='Could not authorize media. Sign in again or try shortly.';
    const context=(invokeError as {context?:Response}).context;
    if(context) {try {const body=await context.json(); if(typeof body.error==='string') message=body.error;}catch{/* no tokens logged */}}
    throw new Error(message);
   } return data;
- },[]);
+ },[isHost]);
  const join=useCallback(async()=>{
   if(busy.current || roomRef.current) return false;
   if(!userId) {setStatus('sign-in-required');return false;}

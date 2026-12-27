@@ -2,7 +2,7 @@ import { AccessToken, TrackSource, type ParticipantInfo } from 'npm:livekit-serv
 import { z } from 'npm:zod@3';
 import { backend, livekit, json, corsHeaders, endRoom, reconcile, rolesOf } from '../_shared/media.ts';
 import { auctionMediaAccess, isApprovedHost, mediaGrant, VOICE_CHANNELS } from '../_shared/media-policy.ts';
-const bodySchema = z.discriminatedUnion('kind', [z.object({kind:z.literal('auction'),auctionId:z.string().uuid(),sessionId:z.string().uuid(),action:z.enum(['join','stop','status']).default('join')}).strict(),z.object({kind:z.literal('voice'),channel:z.enum(VOICE_CHANNELS),sessionId:z.string().uuid()}).strict()]);
+const bodySchema = z.discriminatedUnion('kind', [z.object({kind:z.literal('auction'),auctionId:z.string().uuid(),sessionId:z.string().uuid(),action:z.enum(['join','stop','status']).default('join'),mode:z.enum(['viewer','host']).optional()}).strict(),z.object({kind:z.literal('voice'),channel:z.enum(VOICE_CHANNELS),sessionId:z.string().uuid()}).strict()]);
 Deno.serve(async req=>{
  if(req.method==='OPTIONS') return new Response('ok',{headers:corsHeaders});
  if(req.method!=='POST') return json({error:'Method not allowed'},405);
@@ -28,7 +28,8 @@ Deno.serve(async req=>{
     if(!host || (lease && (lease.session_id!==body.sessionId || lease.user_id!==auth.user.id))) return json({error:'Only the active auction host can stop this broadcast'},403);
     await endRoom(auction.id,db,lk.rooms); return json({stopped:true});
    }
-   let access; try { access=auctionMediaAccess(auction,auth.user.id); } catch(e) {return json({error:(e as Error).message},409);}
+   if(body.mode==='host' && !host) return json({error:'Only the auction owner can host this broadcast'},403);
+   let access; try { access=auctionMediaAccess(auction,auth.user.id,Date.now(),body.mode); } catch(e) {return json({error:(e as Error).message},409);}
    if(body.action==='status') {await reconcile(auction.id,db,lk.rooms); return json({checked:true});}
    if(!isApprovedHost(await rolesOf(db,auction.creator_id))) return json({error:'This auction host no longer has dealer access.'},403);
    room=access.room; ttl=access.ttl; kind=access.host?'host':'viewer';

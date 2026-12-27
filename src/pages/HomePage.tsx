@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Car, Gavel, Map, MessageSquare, ArrowRight, TrendingUp, Users, Zap, FileText } from "lucide-react";
+import { Car, Gavel, Map, MessageSquare, ArrowRight, TrendingUp, Users, Zap, FileText, Radio } from "lucide-react";
 import { Link } from "react-router-dom";
 import { StatCard } from "@/components/shared/StatCard";
 import Footer from "@/components/layout/Footer";
@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useBroadcasts } from "@/hooks/useBroadcasts";
 
 const HomePage = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const isAuthenticated = !!user;
   const broadcasts = useBroadcasts();
   const liveAuctions = useQuery({queryKey: ['home-live-auctions'], refetchInterval: 60000, queryFn: async () => {
@@ -21,6 +21,7 @@ const HomePage = () => {
     { to: "/discover", icon: Map, title: "Find Services", desc: "Dealers, brokers & more near you", color: "text-accent" },
     { to: "/title-services", icon: FileText, title: "Title Services", desc: "Vehicle title processing & transfers", color: "text-badge-broker" },
     { to: "/auctions", icon: Gavel, title: "Join Auction", desc: "Bid on live vehicle auctions", color: "text-primary" },
+    ...(isAuthenticated && (role === "dealer" || role === "admin") ? [{ to: "/manage-auctions", icon: Radio, title: "Host & Manage Auctions", desc: "Go live and edit your auctions", color: "text-primary" }] : []),
     ...(isAuthenticated ? [{ to: "/messages", icon: MessageSquare, title: "Messages", desc: "Chat with the community", color: "text-badge-customer" }] : []),
   ];
 

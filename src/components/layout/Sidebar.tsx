@@ -1,16 +1,17 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { Home, Gavel, MessageSquare, User, Shield, Map, Bell, X, Car } from "lucide-react";
+import { Home, Gavel, MessageSquare, User, Shield, Map, Bell, X, Car, Radio } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
-  { to: "/", icon: Home, label: "Home", requireAuth: false, adminOnly: false },
-  { to: "/discover", icon: Map, label: "Discover", requireAuth: false, adminOnly: false },
-  { to: "/auctions", icon: Gavel, label: "Auctions", requireAuth: false, adminOnly: false },
-  { to: "/messages", icon: MessageSquare, label: "Messages", requireAuth: true, adminOnly: false },
-  { to: "/notifications", icon: Bell, label: "Notifications", requireAuth: true, adminOnly: false },
-  { to: "/profile", icon: User, label: "Profile", requireAuth: true, adminOnly: false },
-  { to: "/admin", icon: Shield, label: "Admin", requireAuth: true, adminOnly: true },
+  { to: "/", icon: Home, label: "Home", requireAuth: false, adminOnly: false, hostOnly: false },
+  { to: "/discover", icon: Map, label: "Discover", requireAuth: false, adminOnly: false, hostOnly: false },
+  { to: "/auctions", icon: Gavel, label: "Auctions", requireAuth: false, adminOnly: false, hostOnly: false },
+  { to: "/manage-auctions", icon: Radio, label: "Host & Manage", requireAuth: true, adminOnly: false, hostOnly: true },
+  { to: "/messages", icon: MessageSquare, label: "Messages", requireAuth: true, adminOnly: false, hostOnly: false },
+  { to: "/notifications", icon: Bell, label: "Notifications", requireAuth: true, adminOnly: false, hostOnly: false },
+  { to: "/profile", icon: User, label: "Profile", requireAuth: true, adminOnly: false, hostOnly: false },
+  { to: "/admin", icon: Shield, label: "Admin", requireAuth: true, adminOnly: true, hostOnly: false },
 ];
 
 interface SidebarProps {
@@ -26,6 +27,7 @@ export const Sidebar = ({ open, onClose }: SidebarProps) => {
 
   const visibleItems = navItems.filter((item) => {
     if (item.adminOnly && !isAdmin) return false;
+    if (item.hostOnly && !isAdmin && role !== "dealer") return false;
     if (item.requireAuth && !isAuthenticated) return false;
     return true;
   });
