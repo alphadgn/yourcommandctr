@@ -10,11 +10,19 @@ const stripe = () => ({
 });
 
 describe('security rules', () => {
-  it('only dealers and admins may host', () => {
+  it('only approved dealers and brokers may host', () => {
     expect(isApprovedHost([{ role: 'dealer' }])).toBe(true);
-    expect(isApprovedHost([{ role: 'admin' }])).toBe(true);
+    expect(isApprovedHost([{ role: 'admin' }])).toBe(false);
+    expect(isApprovedHost([{ role: 'broker', auction_host_approved: true }])).toBe(true);
+    expect(isApprovedHost([{ role: 'broker', auction_host_approved: false }])).toBe(false);
+    expect(isApprovedHost([{ role: 'customer', auction_host_approved: true }])).toBe(false);
     expect(isApprovedHost([{ role: 'customer' }, { role: 'broker' }])).toBe(false);
     expect(isApprovedHost([])).toBe(false);
+  });
+  it('revoking approval immediately removes broker publishing eligibility', () => {
+    expect(isApprovedHost([{role:'broker',auction_host_approved:true}])).toBe(true);
+    expect(isApprovedHost([{role:'broker',auction_host_approved:false}])).toBe(false);
+    expect(isApprovedHost(null)).toBe(false);
   });
   it('payment pages return only to the app\'s own addresses', () => {
     expect(trustedOrigin('https://www.yourautocc.pro')).toBe('https://www.yourautocc.pro');

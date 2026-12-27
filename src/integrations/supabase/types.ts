@@ -730,17 +730,20 @@ export type Database = {
       }
       user_roles: {
         Row: {
+          auction_host_approved: boolean
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         ComputedFields: never
         Insert: {
+          auction_host_approved?: boolean
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
         Update: {
+          auction_host_approved?: boolean
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
@@ -852,6 +855,7 @@ export type Database = {
       }
     }
     Functions: {
+      can_host_auction: { Args: { _user_id: string }; Returns: boolean }
       claim_media_host: {
         Args: {
           p_auction_id: string

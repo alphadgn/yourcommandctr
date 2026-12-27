@@ -3,6 +3,12 @@ import { canEditAuction, validateAuctionTerms, type EditableAuction } from './au
 const now = Date.parse('2026-12-26T12:00:00Z');
 const auction: EditableAuction = { id: 'a', creatorId: 'dealer', status: 'upcoming', startTime: '2026-12-27T12:00:00Z', endTime: '2026-12-28T12:00:00Z', bids: 0, startingPrice: 100, bidStatsKnown: true, hostSuspended: false };
 describe('dealer auction editing', () => {
+  it('allows explicitly approved brokers under the same owner-only editing window', () => {
+    expect(canEditAuction(auction, 'dealer', 'broker', now, true)).toBe(true);
+    expect(canEditAuction(auction, 'dealer', 'broker', now, false)).toBe(false);
+    expect(canEditAuction(auction, 'other', 'broker', now, true)).toBe(false);
+    expect(canEditAuction({...auction,bids:1}, 'dealer', 'broker', now, true)).toBe(false);
+  });
   it('allows an approved dealer to edit own upcoming auction without bids', () => expect(canEditAuction(auction, 'dealer', 'dealer', now)).toBe(true));
   it('refuses revoked access', () => expect(canEditAuction(auction, 'dealer', 'customer', now)).toBe(false));
   it('refuses suspended access', () => expect(canEditAuction({ ...auction, hostSuspended: true }, 'dealer', 'dealer', now)).toBe(false));

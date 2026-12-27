@@ -16,6 +16,7 @@ interface ManagedUser {
   user_id: string;
   name: string | null;
   role: Enums<"app_role">;
+  auction_host_approved: boolean;
 }
 
 interface BlacklistedBidder {
@@ -40,6 +41,7 @@ const AdminUsersPage = () => {
   const [blacklist, setBlacklist] = useState<BlacklistedBidder[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editRole, setEditRole] = useState<Enums<"app_role">>("customer");
+  const [editHostApproved, setEditHostApproved] = useState(false);
   const [editName, setEditName] = useState("");
   const [editBizId, setEditBizId] = useState<string | null>(null);
   const [editBizName, setEditBizName] = useState("");
@@ -53,7 +55,7 @@ const AdminUsersPage = () => {
   const fetchData = async () => {
     const [profilesRes, rolesRes, bizRes, reviewsRes, blacklistRes] = await Promise.all([
       supabase.from("profiles").select("user_id, name"),
-      supabase.from("user_roles").select("user_id, role"),
+      supabase.from("user_roles").select("user_id, role, auction_host_approved"),
       supabase.from("businesses").select("*").order("name"),
       supabase.from("reviews").select("*").order("created_at", { ascending: false }),
       supabase.from("blacklisted_bidders").select("*").order("blacklisted_at", { ascending: false }),
@@ -62,7 +64,7 @@ const AdminUsersPage = () => {
     const rolesData = rolesRes.data || [];
     const merged: ManagedUser[] = profiles.map((p) => {
       const r = rolesData.find((r) => r.user_id === p.user_id);
-      return { user_id: p.user_id, name: p.name, role: r?.role || "customer" };
+      return { user_id: p.user_id, name: p.name, role: r?.role || "customer", auction_host_approved: r?.auction_host_approved === true };
     });
     setUsers(merged);
     setBusinesses((bizRes.data as Tables<"businesses">[]) || []);
@@ -112,14 +114,15 @@ const AdminUsersPage = () => {
 
   if (role !== "admin") return <Navigate to="/" replace />;
 
-  const startEdit = (u: ManagedUser) => { setEditingId(u.user_id); setEditRole(u.role); setEditName(u.name || ""); };
+  const startEdit = (u: ManagedUser) => { setEditingId(u.user_id); setEditRole(u.role); setEditHostApproved(u.auction_host_approved); setEditName(u.name || ""); };
   const saveEdit = async () => {
     if (!editingId) return;
     try {
-      await Promise.all([
+      const results = await Promise.all([
         supabase.from("profiles").update({ name: editName }).eq("user_id", editingId),
-        supabase.from("user_roles").update({ role: editRole }).eq("user_id", editingId),
+        supabase.from("user_roles").update({ role: editRole, auction_host_approved: editRole === "broker" && editHostApproved }).eq("user_id", editingId),
       ]);
+      if (results.some((result) => result.error)) throw new Error("User permissions could not be saved");
       toast.success("User updated"); setEditingId(null); fetchData();
     } catch { toast.error("Failed to update user"); }
   };
@@ -327,11 +330,12 @@ const AdminUsersPage = () => {
                       </td>
                       <td className="px-4 py-3 text-center">
                         {editingId === u.user_id ? (
-                          <select value={editRole} onChange={(e) => setEditRole(e.target.value as Enums<"app_role">)} className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-none focus:border-primary">
+                          <div><select value={editRole} onChange={(e) => { setEditRole(e.target.value as Enums<"app_role">); setEditHostApproved(false); }} className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-none focus:border-primary">
                             {roles.map((r) => (<option key={r} value={r}>{r}</option>))}
                           </select>
+                          {editRole === "broker" && <label className="mt-2 flex items-center justify-center gap-2 text-xs"><input type="checkbox" checked={editHostApproved} onChange={(event) => setEditHostApproved(event.target.checked)} />Approve auction hosting</label>}</div>
                         ) : (
-                          <RoleBadge role={u.role} />
+                          <div><RoleBadge role={u.role} />{u.role === "broker" && <p className="mt-1 text-xs text-muted-foreground">Auction hosting: {u.auction_host_approved ? "Approved" : "Not approved"}</p>}</div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-center">

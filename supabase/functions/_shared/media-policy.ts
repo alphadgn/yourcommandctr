@@ -1,5 +1,5 @@
 export const VOICE_CHANNELS = ['general', 'auctions', 'deals', 'help', 'off-topic'] as const;
-export const isApprovedHost = (roles: readonly { role: string }[] | null | undefined) => Boolean(roles?.some(r => r.role === 'dealer' || r.role === 'admin'));
+export const isApprovedHost = (roles: readonly { role: string; auction_host_approved?: boolean }[] | null | undefined) => Boolean(roles?.some(r => r.role === 'dealer' || (r.role === 'broker' && r.auction_host_approved === true)));
 export type AuctionMediaRow = { id: string; creator_id: string; status: string; start_time: string; end_time: string; stream_mode?: string | null; stream_url?: string | null; host_suspended?: boolean | null };
 export type MediaMode = 'viewer' | 'host';
 export function auctionMediaAccess(auction: AuctionMediaRow, userId: string, now = Date.now(), mode?: MediaMode) {

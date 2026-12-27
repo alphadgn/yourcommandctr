@@ -5,14 +5,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { canEditAuction, localDateTime, validateAuctionTerms, type EditableAuction } from '@/lib/auctionEditing';
 import { toast } from 'sonner';
 
-export function AuctionTermsEditor({ auction, userId, role, onSaved }: {
-  auction: EditableAuction; userId: string | null; role: string | null; onSaved: () => void | Promise<void>;
+export function AuctionTermsEditor({ auction, userId, role, hostApproved = false, onSaved }: {
+  auction: EditableAuction; userId: string | null; role: string | null; hostApproved?: boolean; onSaved: () => void | Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ price: '', start: '', end: '' });
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
-  const permitted = canEditAuction(auction, userId, role, now);
+  const permitted = canEditAuction(auction, userId, role, now, hostApproved);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
@@ -20,7 +20,7 @@ export function AuctionTermsEditor({ auction, userId, role, onSaved }: {
   useEffect(() => { setOpen(false); setError(null); }, [auction.id]);
   const save = useMutation({
     mutationFn: async () => {
-      if (!canEditAuction(auction, userId, role, Date.now())) throw new Error('This auction is no longer editable');
+      if (!canEditAuction(auction, userId, role, Date.now(), hostApproved)) throw new Error('This auction is no longer editable');
       const invalid = validateAuctionTerms(form.price, form.start, form.end, role === 'admin');
       if (invalid) throw new Error(invalid);
       // Keep the caller's authenticated client: ownership/role policy and atomic

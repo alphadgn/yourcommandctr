@@ -21,13 +21,13 @@ interface SidebarProps {
 
 export const Sidebar = ({ open, onClose }: SidebarProps) => {
   const location = useLocation();
-  const { role, user } = useAuth();
+  const { role, user, canHostAuctions } = useAuth();
   const isAdmin = role === "admin";
   const isAuthenticated = !!user;
 
   const visibleItems = navItems.filter((item) => {
     if (item.adminOnly && !isAdmin) return false;
-    if (item.hostOnly && !isAdmin && role !== "dealer") return false;
+    if (item.hostOnly && !canHostAuctions && !isAdmin) return false;
     if (item.requireAuth && !isAuthenticated) return false;
     return true;
   });
@@ -71,7 +71,7 @@ export const Sidebar = ({ open, onClose }: SidebarProps) => {
                 )}
               >
                 <item.icon className="h-5 w-5" />
-                {item.label}
+                {item.hostOnly && isAdmin ? "Manage Auctions" : item.label}
               </NavLink>
             );
           })}

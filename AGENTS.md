@@ -3,7 +3,7 @@
 - Keep the persisted `webrtc` stream-mode value for camera auctions, but use LiveKit transport; do not reintroduce legacy peer signaling or hardcoded viewer capacity. This preserves existing records and the published app's schema compatibility.
 - Store media credentials only in backend secrets; participant tokens remain in memory. This prevents frontend credential exposure.
 
-- Dealer roles must be issued by trusted administration, never signup metadata; current roles gate auction/media writes and revoked-account messaging. This keeps access revocation authoritative.
+- Dealer roles must be issued by trusted administration; broker hosting additionally requires administrator-only `user_roles.auction_host_approved`, never signup metadata. The same eligibility gates auction creation, frontend host entries and media reconciliation so self-selected brokers cannot publish.
 - Payment webhooks must use a signed event or retrieve the event from Stripe and reconcile current provider state; redirects use configured origins. This prevents forged subscriptions and redirect poisoning.
 
 - Dealer auction edits and bid placement must serialize on the same auction row, with wall-clock checks after locking; keep the authenticated client and invoker triggers so ownership/role policies remain authoritative. This prevents concurrent bidding from bypassing the pre-start, no-bids editing window.

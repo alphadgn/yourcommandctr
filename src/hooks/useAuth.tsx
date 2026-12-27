@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import type { Enums } from "@/integrations/supabase/types";
 import { useInactivityTimer } from "@/hooks/useInactivityTimer";
+import { isApprovedHost } from "../../supabase/functions/_shared/media-policy";
 
 type AppRole = Enums<"app_role">;
 
@@ -15,6 +16,7 @@ interface AuthContextType {
   loading: boolean;
   /** True until the signed-in account's role has been read. */
   roleLoading: boolean;
+  canHostAuctions: boolean;
   signUp: (email: string, password: string, role: AppRole, name?: string) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -29,15 +31,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
   const [roleUserId, setRoleUserId] = useState<string | null>(null);
+  const [hostApproved, setHostApproved] = useState(false);
 
   const fetchUserData = async (userId: string) => {
     const [profileRes, roleRes] = await Promise.all([
       // Owner-only read path: private profile fields are not read from the table.
       supabase.rpc("my_profile").maybeSingle(),
-      supabase.from("user_roles").select("role").eq("user_id", userId).single(),
+      supabase.from("user_roles").select("role,auction_host_approved").eq("user_id", userId).single(),
     ]);
     if (profileRes.data) setProfile(profileRes.data);
-    if (roleRes.data) setRole(roleRes.data.role);
+    setRole(roleRes.data?.role ?? null);
+    setHostApproved(roleRes.data?.auction_host_approved === true);
     setRoleUserId(userId);
   };
 
@@ -50,6 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       } else {
         setProfile(null);
         setRole(null);
+        setHostApproved(false);
         setRoleUserId(null);
       }
       setLoading(false);
@@ -89,7 +94,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useInactivityTimer(!!user);
 
   return (
-    <AuthContext.Provider value={{ session, user, profile, role, loading, roleLoading: loading || (!!user && roleUserId !== user.id), signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ session, user, profile, role, loading, roleLoading: loading || (!!user && roleUserId !== user.id), canHostAuctions: !!user && roleUserId === user.id && !loading && isApprovedHost(role ? [{ role, auction_host_approved: hostApproved }] : []), signUp, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

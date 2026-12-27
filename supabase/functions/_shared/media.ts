@@ -11,9 +11,9 @@ export function livekit() {
  return { url, key, secret, rooms: new RoomServiceClient(url.replace(/^wss:/, 'https:'), key, secret) };
 }
 export async function rolesOf(db: ReturnType<typeof backend>, userId: string) {
- const { data, error } = await db.from('user_roles').select('role').eq('user_id', userId);
+ const { data, error } = await db.from('user_roles').select('role,auction_host_approved').eq('user_id', userId);
  if (error) throw new Error('Role lookup failed');
- return (data ?? []) as { role: string }[];
+ return (data ?? []) as { role: string; auction_host_approved: boolean }[];
 }
 export async function reconcile(auctionId: string, db = backend(), rooms = livekit().rooms) {
  const started = new Date().toISOString();

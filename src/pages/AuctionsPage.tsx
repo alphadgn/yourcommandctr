@@ -107,7 +107,7 @@ const getErrorMessage = (error: unknown, fallback: string) =>
 // `manage` is the separate Host & Manage page. Without it (Join Auction and all
 // normal browsing) the page is watch-and-bid only for every role.
 const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
-  const { role, user, roleLoading } = useAuth();
+  const { role, user, roleLoading, canHostAuctions } = useAuth();
   const isAdmin = role === "admin";
   const [filter, setFilter] = useState<"all" | "live" | "upcoming" | "ended">("all");
   const [auctions, setAuctions] = useState<AuctionView[]>([]);
@@ -115,7 +115,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
   const [loadingAuctions, setLoadingAuctions] = useState(true);
   const [showHostModal, setShowHostModal] = useState(false);
   const [hosting, setHosting] = useState(false);
-  const canHost = Boolean(user) && (role === "admin" || role === "dealer");
+  const canHost = canHostAuctions;
   const [bidAmount, setBidAmount] = useState("");
   const [placing, setPlacing] = useState(false);
   const [bankConnected, setBankConnected] = useState(false);
@@ -451,7 +451,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
   const handleHostAuction = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !canHost) {
-      toast.error("Only dealers and administrators can host auctions");
+      toast.error("Only approved dealers and brokers can host auctions");
       return;
     }
     if (!hostForm.title.trim()) { toast.error("Title is required"); return; }
@@ -557,7 +557,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
     }
   };
 
-  if (manage && (roleLoading || !canHost)) {
+  if (manage && (roleLoading || (!canHost && !isAdmin))) {
     return (
       <div className="min-h-full flex flex-col">
         <div className="flex-1 p-4 md:p-6">
@@ -571,7 +571,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
             <div className="rounded-xl border border-border bg-card px-6 py-16 text-center">
               <h1 className="font-heading text-xl font-bold text-foreground">Host & Manage Auctions</h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                Only approved dealers and administrators can host auctions.
+                Only approved dealers and brokers can host auctions.
               </p>
               <RouterLink to="/auctions" className="mt-4 inline-block text-sm font-semibold text-primary hover:underline">
                 Watch and bid on auctions
@@ -622,7 +622,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
               </span>
             </div>
           </div>
-          {manage && (
+          {manage && canHost && (
             <button
               aria-label="Host Auction"
               onClick={() => setShowHostModal(true)}
@@ -705,7 +705,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                 auctionStatus={selectedAuctionStatus ?? "upcoming"}
                 streamMode={selectedAuction.streamMode}
                 streamUrl={selectedAuction.streamUrl}
-                hosting={manage}
+                hosting={manage && canHost}
               />
               <div className="p-5">
                 <h2 className="font-heading text-xl font-bold text-foreground">{selectedAuction.title}</h2>
@@ -729,7 +729,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                   </div>
                 </div>
                 {manage && (
-                  <AuctionTermsEditor auction={selectedAuction} userId={user?.id ?? null} role={role} onSaved={fetchAuctions} />
+                  <AuctionTermsEditor auction={selectedAuction} userId={user?.id ?? null} role={role} hostApproved={canHost} onSaved={fetchAuctions} />
                 )}
                 {!manage && selectedAuctionStatus === "live" && (
                   <div className="mt-4">
@@ -824,7 +824,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
 
       {/* Host Auction Modal */}
       <AnimatePresence>
-        {manage && showHostModal && (
+        {manage && canHost && showHostModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

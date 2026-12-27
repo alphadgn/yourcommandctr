@@ -3,10 +3,10 @@ export type EditableAuction = {
   startingPrice: number; bids: number; bidStatsKnown: boolean; hostSuspended: boolean;
 };
 
-export function canEditAuction(auction: EditableAuction, userId: string | null, role: string | null, now = Date.now()) {
+export function canEditAuction(auction: EditableAuction, userId: string | null, role: string | null, now = Date.now(), hostApproved = false) {
   if (!userId) return false;
   if (role === 'admin') return true;
-  return role === 'dealer' && auction.creatorId === userId && !auction.hostSuspended &&
+  return (role === 'dealer' || (role === 'broker' && hostApproved)) && auction.creatorId === userId && !auction.hostSuspended &&
     auction.status === 'upcoming' && Date.parse(auction.startTime) > now &&
     auction.bidStatsKnown && auction.bids === 0;
 }

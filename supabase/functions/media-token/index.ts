@@ -31,7 +31,7 @@ Deno.serve(async req=>{
    if(body.mode==='host' && !host) return json({error:'Only the auction owner can host this broadcast'},403);
    let access; try { access=auctionMediaAccess(auction,auth.user.id,Date.now(),body.mode); } catch(e) {return json({error:(e as Error).message},409);}
    if(body.action==='status') {await reconcile(auction.id,db,lk.rooms); return json({checked:true});}
-   if(!isApprovedHost(await rolesOf(db,auction.creator_id))) return json({error:'This auction host no longer has dealer access.'},403);
+   if(!isApprovedHost(await rolesOf(db,auction.creator_id))) return json({error:'This auction owner is not an approved dealer or broker host.'},403);
    room=access.room; ttl=access.ttl; kind=access.host?'host':'viewer';
    identity=`${kind}-${auth.user.id}-${body.sessionId}`;
    if(access.host) {
