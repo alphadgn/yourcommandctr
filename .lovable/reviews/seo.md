@@ -1,11 +1,11 @@
 # SEO review — Your Automotive Command Center
 
-2 findings are failing. All three foundations scanners are current for the reviewed revision.
+The two approved findings are corrected in preview and awaiting published-site scanner verification. The original review checked all three foundations scanners.
 
 | Finding | Level | State |
 | --- | --- | --- |
-| Site icon is missing | mid | failing |
-| Add a sitemap | low | failing |
+| Site icon is missing | mid | fixed |
+| Add a sitemap | low | fixed |
 | Home page is reachable | low | passing |
 | AI assistants can see your site as markdown | low | passing |
 | Search engines see your fully-rendered pages | low | passing |
@@ -29,4 +29,6 @@ The published site at https://yourautocc.pro was checked across the home, auctio
 - A nonexistent page returns HTTP 200 rather than 404. This can make missing pages look like real pages to search engines. Correct status handling should be assessed separately from the two scanner findings.
 - Ordinary requests without JavaScript receive almost no text, but the Markdown view contains the page content and the current scanner confirms rendered content is served to search crawlers. This does not establish Google indexing or rankings.
 
-No application code, data, visibility rules or published frontend was changed. Approval below covers the two failing scanner findings only; content changes, rendering changes and Google Search Console setup are separate decisions. Nothing will be publicly published without your approval.
+Approved corrections: added a static sitemap containing five public pages, referenced it from the existing crawler rules, and linked the existing favicon. Browser checks confirmed valid XML, primary-domain URLs, exclusion of private/account pages, icon delivery, and signed-out rendering of all five pages. The build check passed.
+
+Page wording, data, business visibility and permissions remain unchanged. The published site has not been changed; these corrections reach it only after an approved publication. Content changes, rendering changes and Google Search Console setup remain separate decisions.

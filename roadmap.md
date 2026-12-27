@@ -1,3 +1,8 @@
+# Approved SEO foundations fixes (preview only)
+- [x] Add a public-page sitemap and reference it in crawler rules; exclude private/account pages.
+- [x] Link the existing favicon without changing branding.
+- [x] Verify preview delivery and record the two corrected SEO findings; public publication awaits user approval.
+
 # Phase 2 LiveKit
 - [x] Establish recoverable source checkpoint and verify LiveKit credentials with official SDK.
 - [x] Implement secure media authorization, webhook reconciliation, and server-side lifecycle cleanup.
