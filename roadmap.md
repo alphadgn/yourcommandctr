@@ -1,3 +1,8 @@
+# Light/dark mode and pill-toggle correction (2026-12-27, preview only)
+- [x] Add a shared theme toggle at the top of authentication and normal pages; preserve the dark default.
+- [x] Keep toggle tracks elongated on touch screens and circular thumbs sliding horizontally.
+- [x] Verify desktop and 440px/320px touch-phone checks: both tracks stay 44×24px with 20px circular sliding thumbs, light/dark switching on sign-in and Home, keyboard use, and no horizontal overflow; 134 regression tests and build checks passed. Physical iPhone Safari remains untested; nothing published.
+
 # Sign-in recovery and free page scrolling (2026-12-27, preview only)
 - [x] Hide the recovery container until a failed sign-in; clear it on tab changes.
 - [x] Remove competing page scroll areas while preserving navigation and intentional service containers.

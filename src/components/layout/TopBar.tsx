@@ -3,6 +3,7 @@ import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { Link } from "react-router-dom";
 import { NotificationDropdown } from "./NotificationDropdown";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 interface TopBarProps {
   onMenuClick: () => void;
@@ -17,7 +18,7 @@ export const TopBar = ({ onMenuClick }: TopBarProps) => {
         <Menu className="h-6 w-6" />
       </button>
 
-      <div className="relative flex-1 max-w-md">
+      <div className="relative min-w-0 flex-1 max-w-md">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <input
           type="text"
@@ -27,6 +28,7 @@ export const TopBar = ({ onMenuClick }: TopBarProps) => {
       </div>
 
       <div className="flex items-center gap-3 ml-auto">
+        <ThemeToggle />
         {user ? (
           <>
             <NotificationDropdown />
