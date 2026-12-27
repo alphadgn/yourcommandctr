@@ -5,6 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Enums } from "@/integrations/supabase/types";
+import { Switch } from "@/components/ui/switch";
 
 const AuthPage = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -80,27 +81,6 @@ const AuthPage = () => {
         </div>
 
         <form onSubmit={handleSubmit} className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <div className="mb-6 flex rounded-lg bg-secondary p-1">
-            <button
-              type="button"
-              onClick={() => { setIsLogin(true); setShowReset(false); setResetSent(false); }}
-              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
-                isLogin ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-              }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => { setIsLogin(false); setShowReset(false); setResetSent(false); }}
-              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
-                !isLogin ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-              }`}
-            >
-              Sign Up
-            </button>
-          </div>
-
           <div className="space-y-4">
             {!isLogin && (
               <div>
@@ -196,6 +176,23 @@ const AuthPage = () => {
             )}
           </div>
         </form>
+
+        <div className="mt-2 flex min-h-11 items-center justify-end gap-2 pr-1 text-xs font-medium" role="group" aria-label="Sign In or Sign Up">
+          <span className={isLogin ? "text-primary" : "text-muted-foreground"}>Sign In</span>
+          <label className="flex min-h-11 cursor-pointer items-center px-1">
+            <Switch
+              aria-label="Sign Up mode"
+              checked={!isLogin}
+              onCheckedChange={(checked) => {
+                setIsLogin(!checked);
+                setShowReset(false);
+                setResetSent(false);
+              }}
+              className="data-[state=unchecked]:bg-primary/30 motion-reduce:transition-none"
+            />
+          </label>
+          <span className={!isLogin ? "text-primary" : "text-muted-foreground"}>Sign Up</span>
+        </div>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">
           <Link to="/" className="text-primary hover:underline">← Back to home</Link>

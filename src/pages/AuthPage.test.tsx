@@ -28,13 +28,13 @@ describe('password recovery follows a failed sign-in', () => {
     mocks.signIn.mockRejectedValue(new Error('Invalid login credentials'));
     open(); submit();
     expect(await screen.findByRole('button', { name: 'Forgot password?' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Sign Up' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Sign Up mode' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Sign Up mode' }));
     expect(screen.queryByRole('button', { name: 'Forgot password?' })).not.toBeInTheDocument();
   });
   it('does not offer password recovery for a failed signup', async () => {
     mocks.signUp.mockRejectedValue(new Error('Signup failed'));
-    open(); fireEvent.click(screen.getByRole('button', { name: 'Sign Up' })); submit();
+    open(); fireEvent.click(screen.getByRole('switch', { name: 'Sign Up mode' })); submit();
     await waitFor(() => expect(mocks.signUp).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Forgot password?' })).not.toBeInTheDocument();
   });
