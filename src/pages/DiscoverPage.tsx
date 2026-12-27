@@ -289,7 +289,7 @@ const DiscoverPage = () => {
         </div>
 
         {/* Overlay tabs */}
-        <div className="flex flex-wrap gap-2 mb-4 pb-1">
+        <div role="region" aria-label="Service categories" tabIndex={0} className="flex flex-nowrap gap-2 mb-4 max-w-full overflow-x-auto overscroll-x-contain whitespace-nowrap pb-2">
           <button
             onClick={toggleAllServices}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${
