@@ -83,7 +83,7 @@ const AuthPage = () => {
           <div className="mb-6 flex rounded-lg bg-secondary p-1">
             <button
               type="button"
-              onClick={() => setIsLogin(true)}
+              onClick={() => { setIsLogin(true); setShowReset(false); setResetSent(false); }}
               className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
                 isLogin ? "bg-primary text-primary-foreground" : "text-muted-foreground"
               }`}
@@ -92,7 +92,7 @@ const AuthPage = () => {
             </button>
             <button
               type="button"
-              onClick={() => setIsLogin(false)}
+              onClick={() => { setIsLogin(false); setShowReset(false); setResetSent(false); }}
               className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
                 !isLogin ? "bg-primary text-primary-foreground" : "text-muted-foreground"
               }`}
@@ -172,7 +172,7 @@ const AuthPage = () => {
               {submitting ? "Loading..." : isLogin ? "Sign In" : "Create Account"} <ArrowRight className="h-4 w-4" />
             </button>
 
-            {isLogin && (
+            {isLogin && showReset && (
               <div className="rounded-lg border border-border bg-secondary/50 p-3 text-center">
                 {resetSent ? (
                   <p className="text-xs text-muted-foreground">

@@ -12,7 +12,7 @@ export const TopBar = ({ onMenuClick }: TopBarProps) => {
   const { user, profile, role } = useAuth();
 
   return (
-    <header className="flex h-16 shrink-0 items-center gap-4 border-b border-border bg-background px-4 md:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-4 border-b border-border bg-background px-4 md:px-6">
       <button onClick={onMenuClick} className="text-muted-foreground md:hidden">
         <Menu className="h-6 w-6" />
       </button>

@@ -1,3 +1,8 @@
+# Sign-in recovery and free page scrolling (2026-12-27, preview only)
+- [x] Hide the recovery container until a failed sign-in; clear it on tab changes.
+- [x] Remove competing page scroll areas while preserving navigation and intentional service containers.
+- [x] Verify 1280×1800, 440×796 and 390×667 browser checks, including viewport resizing, navigation reset, recovery with mocked requests, category row and internally scrolling service list; 132 tests and build/typecheck passed. No publication or real emails. Physical iPhone Safari remains untested.
+
 # Discover radius and Auto Transport (2026-12-27, preview only)
 - [x] Apply radius to every category; show location status and re-fit filtered map, including empty results. Unknown distances do not fall back to nationwide results.
 - [x] Add Auto Transport without duplicate choices or listing edits; registration checked without submission.
