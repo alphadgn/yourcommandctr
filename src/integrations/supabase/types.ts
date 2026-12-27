@@ -347,6 +347,46 @@ export type Database = {
         }
         Relationships: []
       }
+      listing_import_staging: {
+        Row: {
+          city: string | null
+          id: string
+          location_lat: number | null
+          location_lng: number | null
+          location_source: string | null
+          name: string
+          phone: string | null
+          state: string | null
+          street_address: string | null
+          zip_code: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          city?: string | null
+          id: string
+          location_lat?: number | null
+          location_lng?: number | null
+          location_source?: string | null
+          name: string
+          phone?: string | null
+          state?: string | null
+          street_address?: string | null
+          zip_code?: string | null
+        }
+        Update: {
+          city?: string | null
+          id?: string
+          location_lat?: number | null
+          location_lng?: number | null
+          location_source?: string | null
+          name?: string
+          phone?: string | null
+          state?: string | null
+          street_address?: string | null
+          zip_code?: string | null
+        }
+        Relationships: []
+      }
       livekit_webhook_receipts: {
         Row: {
           event_id: string
