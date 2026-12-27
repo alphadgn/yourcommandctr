@@ -1,3 +1,8 @@
+# Complete service choices (2026-12-27, preview only)
+- [x] Add missing body repair, lockouts/locksmiths, glass repair, tires and local-auction choices without duplicate categories.
+- [x] Expose existing brokers and dealerships in Discover; keep mechanical repairs under repair shops.
+- [x] Verify 13 unique registration choices, new filters, desktop/mobile wrapping, search rules, 110 regression tests and build.
+
 # Approved SEO foundations fixes (preview only)
 - [x] Add a public-page sitemap and reference it in crawler rules; exclude private/account pages.
 - [x] Link the existing favicon without changing branding.

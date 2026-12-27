@@ -13,6 +13,7 @@ import ServiceMap from "@/components/discover/ServiceMap";
 import BusinessLocationDialog from "@/components/discover/BusinessLocationDialog";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatListingAddress, isShownToCustomers, mapPosition } from "@/lib/mapPins";
+import { businessServices as serviceFilters, normalizeBusinessType, getBusinessTypeLabel, businessTypeSearchText, type ServiceFilter } from "@/lib/businessServices";
 
 type Business = Tables<"businesses">;
 
@@ -126,44 +127,7 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, onSetLocation,
 };
 
 
-const serviceFilters = [
-  { key: "title_service", label: "Title Svc", icon: FileText },
-  { key: "tow", label: "Towing", icon: Truck },
-  { key: "repair", label: "Repair Shops", icon: Wrench },
-  { key: "insurance_provider", label: "Insurance Co", icon: Shield },
-  { key: "auto_parts_new", label: "Auto Parts (N)", icon: Package },
-  { key: "auto_parts_used", label: "Auto Parts (U)", icon: Recycle },
-] as const;
-
-type ServiceFilter = (typeof serviceFilters)[number]["key"];
-
 const defaultActiveFilters: ServiceFilter[] = serviceFilters.map((filter) => filter.key);
-
-const serviceFilterLabels: Record<ServiceFilter, string> = Object.fromEntries(
-  serviceFilters.map((filter) => [filter.key, filter.label]),
-) as Record<ServiceFilter, string>;
-
-const serviceTypeAliases: Record<ServiceFilter, string[]> = {
-  title_service: ["title_service"],
-  tow: ["tow", "towing_service"],
-  repair: ["repair", "repair_shop"],
-  insurance_provider: ["insurance_provider"],
-  auto_parts_new: ["auto_parts_new", "parts_store"],
-  auto_parts_used: ["auto_parts_used"],
-};
-
-const serviceTypeToFilter = new Map<string, ServiceFilter>(
-  Object.entries(serviceTypeAliases).flatMap(([filter, aliases]) =>
-    aliases.map((alias) => [alias, filter as ServiceFilter] as const),
-  ),
-);
-
-const normalizeBusinessType = (type: string): ServiceFilter | null => serviceTypeToFilter.get(type) ?? null;
-
-const getBusinessTypeLabel = (type: string) => {
-  const normalizedType = normalizeBusinessType(type);
-  return normalizedType ? serviceFilterLabels[normalizedType] : type.replace(/_/g, " " );
-};
 
 // Haversine distance in miles
 const haversineDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -259,7 +223,7 @@ const DiscoverPage = () => {
       const matchesSearch =
         b.name.toLowerCase().includes(searchQuery) ||
         b.type.toLowerCase().includes(searchQuery) ||
-        getBusinessTypeLabel(b.type).toLowerCase().includes(searchQuery);
+        businessTypeSearchText(b.type).toLowerCase().includes(searchQuery);
       if (!matchesSearch) return false;
 
       // Skip radius filtering for national businesses (insurance, auto parts chains).
@@ -326,7 +290,7 @@ const DiscoverPage = () => {
         </div>
 
         {/* Overlay tabs */}
-        <div className="flex gap-2 mb-4 overflow-x-auto pb-1">
+        <div className="flex flex-wrap gap-2 mb-4 pb-1">
           <button
             onClick={toggleAllServices}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${

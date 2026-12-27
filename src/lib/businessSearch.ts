@@ -1,3 +1,5 @@
+import { businessTypeSearchText } from "./businessServices";
+
 export type SearchableBusiness = {
   name: string;
   type: string;
@@ -15,7 +17,7 @@ export function filterBusinesses<T extends SearchableBusiness>(rows: T[], query:
   if (!words.length) return rows;
   return rows.filter((row) => {
     const text = normalize(
-      [row.name, row.type, row.street_address, row.city, row.state, row.zip_code].filter(Boolean).join(" "),
+      [row.name, row.type, businessTypeSearchText(row.type), row.street_address, row.city, row.state, row.zip_code].filter(Boolean).join(" "),
     );
     return words.every((word) => text.includes(word));
   });

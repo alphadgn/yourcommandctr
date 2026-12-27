@@ -7,18 +7,7 @@ import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { Building2 } from "lucide-react";
 import { lookupAddress } from "@/lib/geocode";
-
-const businessTypes = [
-  { value: "dealer", label: "Dealer" },
-  { value: "broker", label: "Broker" },
-  { value: "repair", label: "Repair Shop" },
-  { value: "tow", label: "Tow Service" },
-  { value: "parts_store", label: "Parts Store" },
-  { value: "title_service", label: "Title Service" },
-  { value: "auto_parts_new", label: "Auto Parts (New)" },
-  { value: "auto_parts_used", label: "Auto Parts (Used / Salvage)" },
-  { value: "insurance_provider", label: "Insurance Provider" },
-];
+import { registrationBusinessTypes as businessTypes } from "@/lib/businessServices";
 
 const freeListingTypes = new Set(["parts_store", "auto_parts_new", "auto_parts_used", "insurance_provider"]);
 
