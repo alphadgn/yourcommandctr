@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.listing_import_staging IS 'DEPRECATED: one-off import staging for listing corrections (2026-12-27); unused.';

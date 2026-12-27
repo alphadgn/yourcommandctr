@@ -50,3 +50,9 @@
 - [x] Tests, build, desktop and mobile preview checks; report unresolved listings.
 - [ ] Real camera broadcast watched from a second device (needs a live auction and user devices).
 - [ ] After publish: require the hosting mode in media-token (remove the older-app fallback).
+
+# Imported listing correction (2026-12-27)
+- [x] Compare all 332 imported parts/insurance listings to current company locations and filings; save old values and correction report.
+- [x] Apply sourced address and coordinate corrections; no record deletions or frontend publication.
+- [x] Verify map tiles, category counts, search and represented pins in desktop/mobile preview; run regression tests.
+- [ ] Direct NAPA branch-page recheck: 43 pages were unavailable; locations came from recent official-location datasets.
