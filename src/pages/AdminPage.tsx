@@ -9,6 +9,7 @@ import { Navigate, Link } from "react-router-dom";
 import type { Tables, Enums } from "@/integrations/supabase/types";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
+import { isShownToCustomers } from "@/lib/mapPins";
 
 interface UserWithRole {
   user_id: string;
@@ -200,8 +201,8 @@ const AdminPage = () => {
                           </td>
                           <td className="px-4 py-3 capitalize text-muted-foreground">{biz.type.replace("_", " ")}</td>
                           <td className="px-4 py-3">
-                            <span className={`text-xs font-medium ${biz.visible_on_map ? "text-badge-customer" : "text-muted-foreground"}`}>
-                              {biz.visible_on_map ? "Visible" : "Hidden"}
+                            <span className={`text-xs font-medium ${isShownToCustomers(biz) ? "text-badge-customer" : "text-muted-foreground"}`}>
+                              {isShownToCustomers(biz) ? "Visible" : "Hidden"}
                             </span>
                           </td>
                           <td className="px-4 py-3">
@@ -210,7 +211,7 @@ const AdminPage = () => {
                                 const newVal = !biz.subscription_active;
                                 const { error } = await supabase.from("businesses").update({ subscription_active: newVal }).eq("id", biz.id);
                                 if (error) { toast.error(error.message); return; }
-                                setBusinesses((prev) => prev.map((b) => b.id === biz.id ? { ...b, subscription_active: newVal, visible_on_map: newVal || b.type === "parts_store" } : b));
+                                setBusinesses((prev) => prev.map((b) => b.id === biz.id ? { ...b, subscription_active: newVal, visible_on_map: newVal || ["parts_store", "auto_parts_new", "auto_parts_used", "insurance_provider"].includes(b.type) } : b));
                                 toast.success(newVal ? "Subscription activated (trial)" : "Subscription deactivated");
                               }}
                               className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium transition-colors ${

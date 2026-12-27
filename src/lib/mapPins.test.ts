@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { branchLabel, groupOverlapping, isShownToCustomers, nonOverlappingLabels, parseCoordinates, verifiedPosition } from "./mapPins";
+import { branchLabel, groupOverlapping, isShownToCustomers, mapPosition, nonOverlappingLabels, parseCoordinates, verifiedPosition } from "./mapPins";
 import { matchedPosition } from "./geocode";
 
 const store = { name: "Pull-A-Part", street_address: "1 A St", city: "Town", state: "GA", zip_code: "30000", location_lat: 33.1, location_lng: -84.1 };
@@ -15,6 +15,24 @@ describe("map pins", () => {
     expect(isShownToCustomers({ ...store, visible_on_map: true })).toBe(false);
     expect(isShownToCustomers({ ...store, visible_on_map: true, location_source: "admin_verified" })).toBe(true);
     expect(isShownToCustomers({ ...store, visible_on_map: false, location_source: "admin_verified" })).toBe(false);
+  });
+
+  it("shows imported parts and insurance listings at their stored point without verification", () => {
+    for (const type of ["auto_parts_new", "auto_parts_used", "insurance_provider"]) {
+      const listing = { ...store, type, visible_on_map: true, location_source: null };
+      expect(mapPosition(listing)).toEqual([33.1, -84.1]);
+      expect(isShownToCustomers(listing)).toBe(true);
+      expect(isShownToCustomers({ ...listing, visible_on_map: false })).toBe(false);
+      expect(isShownToCustomers({ ...listing, location_lat: null })).toBe(false);
+      expect(isShownToCustomers({ ...listing, location_lat: 0, location_lng: 0 })).toBe(false);
+    }
+  });
+
+  it("still requires verification for every other category", () => {
+    for (const type of ["repair", "tow", "title_service", "dealer", "parts_store"]) {
+      expect(isShownToCustomers({ ...store, type, visible_on_map: true })).toBe(false);
+      expect(isShownToCustomers({ ...store, type, visible_on_map: true, location_source: "admin_verified" })).toBe(true);
+    }
   });
 
   it("does not move coincident pins, it groups them", () => {

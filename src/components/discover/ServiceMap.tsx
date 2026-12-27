@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { formatDirectionsHref, formatPhoneHref, openExternalProtocol } from "@/lib/contactLinks";
-import { branchLabel, formatListingAddress, groupOverlapping, nonOverlappingLabels, verifiedPosition, type ListingLocation } from "@/lib/mapPins";
+import { branchLabel, formatListingAddress, groupOverlapping, mapPosition, nonOverlappingLabels, type ListingLocation } from "@/lib/mapPins";
 
 export type MapListing = ListingLocation & {
   id: string;
@@ -67,7 +67,7 @@ const ServiceMap = <T extends MapListing>({ listings, color, typeLabel }: Props<
     if (!map || !layer) return;
 
     const pinned = listings.flatMap((listing) => {
-      const position = verifiedPosition(listing);
+      const position = mapPosition(listing);
       return position ? [{ listing, position }] : [];
     });
 

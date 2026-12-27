@@ -9,23 +9,33 @@ export type ListingLocation = {
   location_lat: number | null;
   location_lng: number | null;
   location_source?: string | null;
+  type?: string;
 };
 
 const confirmedSources = new Set(["address_lookup", "admin_verified"]);
+// The imported chain-store and insurer listings. The owner chose to show their stored points without verification.
+const importedTypes = new Set(["auto_parts_new", "auto_parts_used", "insurance_provider"]);
 
 export const isValidCoordinate = (lat: number, lng: number) =>
   Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
 
-/** Stored coordinates alone are not enough: they must have been confirmed for the address. */
+/** A point that has been confirmed for the address. */
 export const verifiedPosition = (listing: ListingLocation): [number, number] | null => {
   const { location_lat: lat, location_lng: lng, location_source: source } = listing;
   if (!source || !confirmedSources.has(source) || lat === null || lng === null) return null;
   return isValidCoordinate(lat, lng) ? [lat, lng] : null;
 };
 
-/** Customers see only listings whose location is verified; administrators see every listing. */
+/** Where a listing is pinned. Imported categories use their stored point; all others need a confirmed one. */
+export const mapPosition = (listing: ListingLocation): [number, number] | null => {
+  const { location_lat: lat, location_lng: lng, type } = listing;
+  if (!type || !importedTypes.has(type)) return verifiedPosition(listing);
+  return lat !== null && lng !== null && isValidCoordinate(lat, lng) ? [lat, lng] : null;
+};
+
+/** Customers see only listings that are switched on and can be pinned; administrators see every listing. */
 export const isShownToCustomers = (listing: ListingLocation & { visible_on_map: boolean }) =>
-  listing.visible_on_map && verifiedPosition(listing) !== null;
+  listing.visible_on_map && mapPosition(listing) !== null;
 
 export const formatListingAddress = (listing: ListingLocation) => {
   const parts = [listing.street_address, listing.city, listing.state, listing.zip_code].filter(Boolean);

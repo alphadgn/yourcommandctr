@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesUpdate } from "@/integrations/supabase/types";
-import { formatListingAddress, parseCoordinates, verifiedPosition } from "@/lib/mapPins";
+import { formatListingAddress, mapPosition, parseCoordinates, verifiedPosition } from "@/lib/mapPins";
 
 type Props = {
   business: Tables<"businesses"> | null;
@@ -28,7 +28,7 @@ const BusinessLocationDialog = ({ business, onClose, onSaved }: Props) => {
   const [coordinates, setCoordinates] = useState("");
   const [checked, setChecked] = useState(false);
   const [saving, setSaving] = useState(false);
-  const pinned = business ? verifiedPosition(business) : null;
+  const pinned = business ? mapPosition(business) : null;
 
   useEffect(() => {
     if (!business) return;
@@ -109,7 +109,7 @@ const BusinessLocationDialog = ({ business, onClose, onSaved }: Props) => {
           </div>
           <div className="flex flex-wrap justify-end gap-2">
             {pinned && (
-              <Button type="button" variant="outline" disabled={saving} onClick={() => void save({ location_source: null, location_verified_at: null }, "Map pin removed")}>
+              <Button type="button" variant="outline" disabled={saving} onClick={() => void save({ location_lat: null, location_lng: null, location_source: null, location_verified_at: null }, "Map pin removed")}>
                 Remove pin
               </Button>
             )}

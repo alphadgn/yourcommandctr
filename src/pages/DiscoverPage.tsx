@@ -12,7 +12,7 @@ import BusinessReviews from "@/components/reviews/BusinessReviews";
 import ServiceMap from "@/components/discover/ServiceMap";
 import BusinessLocationDialog from "@/components/discover/BusinessLocationDialog";
 import type { Tables } from "@/integrations/supabase/types";
-import { formatListingAddress, isShownToCustomers, verifiedPosition } from "@/lib/mapPins";
+import { formatListingAddress, isShownToCustomers, mapPosition } from "@/lib/mapPins";
 
 type Business = Tables<"businesses">;
 
@@ -27,7 +27,8 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, onSetLocation,
   const open = isBusinessOpen(biz);
   const _is24h = is24Hour(biz);
   const address = formatListingAddress(biz);
-  const unverified = !verifiedPosition(biz);
+  const shownToCustomers = isShownToCustomers(biz);
+  const freeListing = ["parts_store", "auto_parts_new", "auto_parts_used", "insurance_provider"].includes(biz.type);
   const isInsurance = biz.type === "insurance_provider";
 
   return (
@@ -57,8 +58,10 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, onSetLocation,
               <MapPin className="h-3 w-3 shrink-0" /> {address}
             </a>
           )}
-          {unverified && (
-            <p className="text-[10px] text-accent mt-0.5">Not verified · hidden from customers</p>
+          {isAdmin && !shownToCustomers && (
+            <p className="text-[10px] text-accent mt-0.5">
+              {biz.visible_on_map ? "Location not verified · not shown to customers" : "Switched off · not shown to customers"}
+            </p>
           )}
           {biz.phone && (
             <a
@@ -100,7 +103,7 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, onSetLocation,
                 biz.subscription_active ? "bg-destructive/15 text-destructive hover:bg-destructive/25" : "bg-badge-customer/15 text-badge-customer hover:bg-badge-customer/25"
               }`}
             >
-              {biz.subscription_active ? "Hide" : "Show"}
+              {freeListing ? (biz.subscription_active ? "Remove Premium" : "Add Premium") : biz.subscription_active ? "Hide" : "Show"}
             </button>
           )}
           {isAdmin && (
@@ -260,9 +263,9 @@ const DiscoverPage = () => {
       if (!matchesSearch) return false;
 
       // Skip radius filtering for national businesses (insurance, auto parts chains).
-      // An unverified point says nothing about distance, so those listings stay searchable.
+      // A listing with no usable point has no known distance, so it stays searchable.
       const skipRadius = ["insurance_provider", "auto_parts_new", "auto_parts_used"].includes(b.type);
-      const position = verifiedPosition(b);
+      const position = mapPosition(b);
       if (!skipRadius && userLocation && position) {
         if (haversineDistance(userLocation.lat, userLocation.lng, position[0], position[1]) > searchRadius) return false;
       }
@@ -275,7 +278,8 @@ const DiscoverPage = () => {
     const normalizedType = normalizeBusinessType(b.type);
     return normalizedType ? activeFilters.includes(normalizedType) : false;
   }), [searchScopedBusinesses, activeFilters]);
-  const pinnedCount = filtered.filter((b) => verifiedPosition(b)).length;
+  const pinnedCount = filtered.filter((b) => mapPosition(b)).length;
+  const notShownCount = filtered.filter((b) => !isShownToCustomers(b)).length;
 
   const toggleFilter = (filter: ServiceFilter) => {
     setActiveFilters((current) =>
@@ -300,7 +304,9 @@ const DiscoverPage = () => {
     const { error } = await supabase.from("businesses").update({ subscription_active: newVal }).eq("id", bizId);
     if (error) { toast.error(error.message); return; }
     setBusinesses((prev) => prev.map((b) => b.id === bizId ? { ...b, subscription_active: newVal, visible_on_map: newVal || ["parts_store", "auto_parts_new", "auto_parts_used", "insurance_provider"].includes(b.type) } : b));
-    toast.success(newVal ? "Business now visible on map" : "Business hidden from map");
+    const freeListing = ["parts_store", "auto_parts_new", "auto_parts_used", "insurance_provider"].includes(biz.type);
+    if (freeListing) toast.success(newVal ? "Premium added" : "Premium removed. The free listing stays switched on.");
+    else toast.success(newVal ? "Business now visible on map" : "Business hidden from map");
   };
 
   const allFiltersActive = activeFilters.length === defaultActiveFilters.length;
@@ -413,7 +419,8 @@ const DiscoverPage = () => {
         </div>
         {!loading && isAdmin && (
           <p className="mb-4 text-xs text-muted-foreground" role="status">
-            {pinnedCount} of {filtered.length} listings are verified. Customers only see the verified ones.
+            {filtered.length} {filtered.length === 1 ? "listing" : "listings"} · {pinnedCount} pinned on the map
+            {notShownCount > 0 && ` · ${notShownCount} not shown to customers`}
           </p>
         )}
 

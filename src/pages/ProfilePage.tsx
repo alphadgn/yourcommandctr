@@ -10,6 +10,7 @@ import Footer from "@/components/layout/Footer";
 import { TwoStepVerificationCard } from "@/components/auth/TwoStepVerificationCard";
 import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import { supabase } from "@/integrations/supabase/client";
+import { isShownToCustomers } from "@/lib/mapPins";
 
 interface BusinessRow {
   id: string;
@@ -23,6 +24,7 @@ interface BusinessRow {
   zip_code: string | null;
   location_lat: number | null;
   location_lng: number | null;
+  location_source: string | null;
   subscription_active: boolean;
   visible_on_map: boolean;
   owner_id: string;
@@ -290,7 +292,7 @@ const ProfilePage = () => {
                             <MapPin className="h-3 w-3 shrink-0" /> {address}
                           </a>
                         )}
-                        {biz.visible_on_map && (
+                        {isShownToCustomers(biz) && (
                           <p className="text-[10px] text-badge-customer mt-0.5">★ Visible on map</p>
                         )}
                       </div>
