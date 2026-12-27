@@ -1,4 +1,9 @@
 # Complete service choices (2026-12-27, preview only)
+# Service scrolling and approved hosting (2026-12-27)
+- [ ] Limit Discover’s list to ten cards with internal scrolling; verify desktop/mobile and filtered results.
+- [ ] Enforce explicit broker approval across auction creation and media access; preserve viewer-only joining and dealer edits.
+- [ ] Verify authorization tests, browser checks and build; administrator hosting choice awaits answer.
+
 - [x] Add missing body repair, lockouts/locksmiths, glass repair, tires and local-auction choices without duplicate categories.
 - [x] Expose existing brokers and dealerships in Discover; keep mechanical repairs under repair shops.
 - [x] Verify 13 unique registration choices, new filters, desktop/mobile wrapping, search rules, 110 regression tests and build.

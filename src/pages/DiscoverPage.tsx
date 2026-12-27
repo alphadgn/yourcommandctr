@@ -11,6 +11,7 @@ import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick } fr
 import BusinessReviews from "@/components/reviews/BusinessReviews";
 import ServiceMap from "@/components/discover/ServiceMap";
 import BusinessLocationDialog from "@/components/discover/BusinessLocationDialog";
+import ServiceListingContainer from "@/components/discover/ServiceListingContainer";
 import type { Tables } from "@/integrations/supabase/types";
 import { formatListingAddress, isShownToCustomers, mapPosition } from "@/lib/mapPins";
 import { businessServices as serviceFilters, normalizeBusinessType, getBusinessTypeLabel, businessTypeSearchText, type ServiceFilter } from "@/lib/businessServices";
@@ -388,7 +389,7 @@ const DiscoverPage = () => {
           </p>
         )}
 
-        <div className="space-y-3">
+        <ServiceListingContainer resetKey={`${search}:${activeFilters.join(",")}`}>
           {loading ? (
             <div className="flex justify-center py-8"><div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>
           ) : filtered.length === 0 ? (
@@ -400,7 +401,7 @@ const DiscoverPage = () => {
               <DiscoverBusinessCard key={biz.id} biz={biz} isAdmin={isAdmin} toggleSubscription={toggleSubscription} onSetLocation={setLocating} getStatusColor={getStatusColor} isBusinessOpen={isBusinessOpen} is24Hour={is24Hour} avgRating={reviewStats[biz.id]?.avg || 0} reviewCount={reviewStats[biz.id]?.count || 0} />
             ))
           )}
-        </div>
+        </ServiceListingContainer>
 
         <BusinessLocationDialog
           business={locating}
