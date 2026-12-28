@@ -11,8 +11,11 @@ import { useAuctionRealtime } from "@/hooks/useAuctionRealtime";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import type { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink } from "@/lib/router-compat";
 import { toast } from "sonner";
+import { plaidLinkToken } from "@/lib/plaidLinkToken.functions";
+import { plaidExchangeToken } from "@/lib/plaidExchangeToken.functions";
+import { verifyBid } from "@/lib/verifyBid.functions";
 import { validateMediaUrl } from "@/lib/mediaUrls";
 
 type AuctionRow = Tables<"auctions">;
@@ -336,9 +339,10 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
         .select("available_balance")
         .eq("user_id", user.id)
         .limit(1);
-      if (plaidConn && plaidConn.length > 0) {
+      const connection = plaidConn?.[0];
+      if (connection) {
         setBankConnected(true);
-        setBankBalance(Number(plaidConn[0].available_balance));
+        setBankBalance(Number(connection.available_balance));
       }
 
       // Check blacklist status
@@ -357,8 +361,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
     if (!user) { toast.error("Please sign in first"); return; }
     setConnectingBank(true);
     try {
-      const { data, error } = await supabase.functions.invoke("plaid-link-token");
-      if (error) throw error;
+      const data = await plaidLinkToken();
       if (data?.link_token) {
         setLinkToken(data.link_token);
       } else {
@@ -374,11 +377,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
 
   const onPlaidSuccess = useCallback(async (publicToken: string) => {
     try {
-      const { data, error } = await supabase.functions.invoke("plaid-exchange-token", {
-        body: { public_token: publicToken },
-      });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const data = await plaidExchangeToken({ data: { public_token: publicToken } });
       setBankConnected(true);
       setBankBalance(data.balance ?? null);
       setLinkToken(null);
@@ -412,11 +411,8 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
 
     setPlacing(true);
     try {
-      const { data, error } = await supabase.functions.invoke("verify-bid", {
-        body: { bid_amount: amount, vehicle_id: selectedAuction.vehicleId },
-      });
+      const data = await verifyBid({ data: { bid_amount: amount, vehicle_id: selectedAuction.vehicleId } });
 
-      if (error) throw error;
       if (data?.error) {
         if (data.blacklisted) {
           setIsBlacklisted(true);
@@ -425,7 +421,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
           toast.error(data.error);
         } else if (data.insufficient_funds) {
           toast.error(data.error);
-          setBankBalance(data.balance);
+          setBankBalance(data.balance ?? null);
         } else {
           toast.error(data.error);
         }
@@ -750,7 +746,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                           value={bidAmount}
                           onChange={(e) => setBidAmount(e.target.value)}
                           placeholder={`Min $${(selectedAuction.price + 100).toLocaleString()}`}
-                          className="flex-1 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                          className="flex-1 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                         />
                         <button
                           onClick={handlePlaceBid}
@@ -854,7 +850,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                     onChange={(e) => setHostForm((f) => ({ ...f, title: e.target.value }))}
                     placeholder="e.g. 2021 BMW M4 Competition"
                     required
-                    className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                    className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                   />
                 </div>
 
@@ -865,7 +861,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                     onChange={(e) => setHostForm((f) => ({ ...f, description: e.target.value }))}
                     placeholder="Describe the vehicle..."
                     rows={3}
-                    className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none resize-none"
+                    className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden resize-none"
                   />
                 </div>
 
@@ -888,7 +884,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                           }))
                         }
                         required
-                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-hidden"
                       />
                     </label>
                     <label className="text-xs font-medium text-muted-foreground">
@@ -904,7 +900,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                         placeholder="BMW"
                         required
                         maxLength={100}
-                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                       />
                     </label>
                     <label className="text-xs font-medium text-muted-foreground">
@@ -920,7 +916,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                         placeholder="M4"
                         required
                         maxLength={100}
-                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                       />
                     </label>
                   </div>
@@ -937,7 +933,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                         }
                         placeholder="Optional"
                         maxLength={32}
-                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm uppercase text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm uppercase text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                       />
                     </label>
                     <label className="text-xs font-medium text-muted-foreground">
@@ -950,7 +946,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                             condition: event.target.value,
                           }))
                         }
-                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-hidden"
                       >
                         {["Like New", "Excellent", "Good", "Fair", "Poor"].map(
                           (condition) => (
@@ -981,7 +977,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                         }
                         placeholder="25000"
                         required
-                        className="w-full rounded-lg border border-border bg-secondary py-2 pl-7 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                        className="w-full rounded-lg border border-border bg-secondary py-2 pl-7 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                       />
                     </div>
                   </label>
@@ -1016,7 +1012,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                             }))
                           }
                           required
-                          className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                          className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-hidden"
                         />
                       </label>
                     )}
@@ -1032,7 +1028,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                           }))
                         }
                         required
-                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-hidden"
                       />
                     </label>
                   </div>
@@ -1132,7 +1128,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                         }
                         placeholder="https://cdn.example.com/live-stream.webm"
                         required
-                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                       />
                       <span className="mt-1 block font-normal">
                         Use a browser-playable HTTPS video or live-stream URL.

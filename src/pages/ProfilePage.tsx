@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { User, Mail, Phone, MapPin, CreditCard, Shield, LogOut, CheckCircle, RefreshCw, ExternalLink, Building2, Trash2, Camera, Pencil, Search, X } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
-import { useNavigate, Link, useSearchParams } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "@/lib/router-compat";
 import { toast } from "sonner";
 import { useState, useEffect, useRef } from "react";
 import { BackButton } from "@/components/layout/BackButton";
@@ -212,7 +212,7 @@ const ProfilePage = () => {
               <div className="flex items-center justify-center gap-2">
                 {editingProfile ? (
                   <div className="flex items-center gap-2">
-                    <input value={editName} onChange={(e) => setEditName(e.target.value)} className="rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-none" />
+                    <input value={editName} onChange={(e) => setEditName(e.target.value)} className="rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-hidden" />
                     <button onClick={handleSaveProfile} disabled={savingProfile} className="rounded-lg bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">{savingProfile ? "..." : "Save"}</button>
                     <button onClick={() => setEditingProfile(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
                   </div>
@@ -247,7 +247,7 @@ const ProfilePage = () => {
                 <div className="flex items-center gap-3">
                   <Phone className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm text-muted-foreground w-20 shrink-0">Phone</span>
-                  <input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="Enter phone" className="flex-1 rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-none" />
+                  <input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="Enter phone" className="flex-1 rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-hidden" />
                 </div>
                 <div className="flex items-center gap-3">
                   <MapPin className="h-4 w-4 text-muted-foreground" />
@@ -304,7 +304,7 @@ const ProfilePage = () => {
                     onChange={(e) => setBusinessQuery(e.target.value)}
                     aria-label="Search businesses by name, type or address"
                     placeholder="Name, type or address"
-                    className="w-full rounded-lg border border-border bg-secondary py-1.5 pl-8 pr-9 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+                    className="w-full rounded-lg border border-border bg-secondary py-1.5 pl-8 pr-9 text-base text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden sm:text-sm [&::-webkit-search-cancel-button]:hidden"
                   />
                   {businessQuery && (
                     <button type="button" onClick={() => setBusinessQuery("")} aria-label="Clear search" className="absolute right-0 top-0 flex h-full w-9 items-center justify-center text-muted-foreground hover:text-foreground">

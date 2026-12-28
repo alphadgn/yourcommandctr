@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Lock, Car, ArrowRight, CheckCircle2 } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -125,7 +125,7 @@ const ResetPasswordPage = () => {
                     placeholder="••••••••"
                     required
                     minLength={6}
-                    className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                    className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -140,7 +140,7 @@ const ResetPasswordPage = () => {
                     placeholder="••••••••"
                     required
                     minLength={6}
-                    className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                    className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                   />
                 </div>
               </div>
@@ -149,7 +149,7 @@ const ResetPasswordPage = () => {
                 <label className="block text-xs font-medium text-muted-foreground">Authenticator code
                   <input required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                    className="mt-1.5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm tracking-widest text-foreground focus:border-primary focus:outline-none" />
+                    className="mt-1.5 w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm tracking-widest text-foreground focus:border-primary focus:outline-hidden" />
                 </label>
               )}
 

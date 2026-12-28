@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet } from "@/lib/router-compat";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 

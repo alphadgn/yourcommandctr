@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import Hls from 'hls.js';
 import { validateMediaUrl } from '@/lib/mediaUrls';
-export function useExternalMedia(ref:RefObject<HTMLVideoElement>,url:string|null,enabled:boolean) {
+export function useExternalMedia(ref:RefObject<HTMLVideoElement|null>,url:string|null,enabled:boolean) {
  const [error,setError]=useState<string|null>(null);
  useEffect(()=>{
   setError(null);if(!enabled||!url)return;

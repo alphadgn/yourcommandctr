@@ -56,10 +56,10 @@ describe("subscribeToAuctionRealtime", () => {
 
     const auctionPayload = { eventType: "UPDATE" };
     const bidPayload = { eventType: "INSERT" };
-    const registeredAuctionHandler = harness.on.mock.calls[0][2] as (
+    const registeredAuctionHandler = harness.on.mock.calls[0]![2] as (
       payload: unknown,
     ) => void;
-    const registeredBidHandler = harness.on.mock.calls[1][2] as (
+    const registeredBidHandler = harness.on.mock.calls[1]![2] as (
       payload: unknown,
     ) => void;
 

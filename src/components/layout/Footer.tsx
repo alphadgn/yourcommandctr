@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { SUPPORT_EMAIL } from "@/lib/legal";
 
 const link = "inline-flex min-h-11 items-center px-2 hover:text-foreground hover:underline";

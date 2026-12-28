@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
 import { OPERATOR_NAME, SITE_HOST, SUPPORT_EMAIL } from "@/lib/legal";
 

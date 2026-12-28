@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { checkSubscription as fetchSubscription } from "@/lib/checkSubscription.functions";
+import { createCheckout } from "@/lib/createCheckout.functions";
+import { customerPortal } from "@/lib/customerPortal.functions";
 import { useAuth } from "@/hooks/useAuth";
 
 interface SubscriptionState {
@@ -27,11 +29,10 @@ export const useSubscription = () => {
       return;
     }
     try {
-      const { data, error } = await supabase.functions.invoke("check-subscription");
-      if (error) throw error;
+      const data = await fetchSubscription();
       setState({
-        subscribed: data?.subscribed || false,
-        subscriptionEnd: data?.subscription_end || null,
+        subscribed: data.subscribed,
+        subscriptionEnd: data.subscription_end,
         loading: false,
       });
     } catch {
@@ -46,14 +47,12 @@ export const useSubscription = () => {
   }, [checkSubscription]);
 
   const startCheckout = async () => {
-    const { data, error } = await supabase.functions.invoke("create-checkout");
-    if (error) throw error;
+    const data = await createCheckout();
     if (data?.url) window.open(data.url, "_blank");
   };
 
   const openPortal = async () => {
-    const { data, error } = await supabase.functions.invoke("customer-portal");
-    if (error) throw error;
+    const data = await customerPortal();
     if (data?.url) window.open(data.url, "_blank");
   };
 

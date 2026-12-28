@@ -1,15 +1,15 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AuthPage from './AuthPage';
 
 const mocks = vi.hoisted(() => ({ signIn: vi.fn(), signUp: vi.fn(), reset: vi.fn() }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ signIn: mocks.signIn, signUp: mocks.signUp }) }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { resetPasswordForEmail: mocks.reset } } }));
+vi.mock('@/lib/router-compat', () => ({ useNavigate: () => vi.fn(), Link: ({ to, children, ...rest }: { to: string; children?: React.ReactNode }) => <a href={to} {...rest}>{children}</a> }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 afterEach(cleanup);
 beforeEach(() => vi.resetAllMocks());
-const open = () => render(<MemoryRouter><AuthPage /></MemoryRouter>);
+const open = () => render(<AuthPage />);
 const submit = () => {
   fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'test@example.com' } });
   fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'incorrect' } });

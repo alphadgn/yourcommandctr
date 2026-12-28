@@ -54,7 +54,10 @@ type Point = { x: number; y: number };
 export const groupOverlapping = <T extends Point>(points: T[], distance: number): T[][] => {
   const groups: T[][] = [];
   for (const point of points) {
-    const group = groups.find((g) => Math.hypot(g[0].x - point.x, g[0].y - point.y) < distance);
+    const group = groups.find((g) => {
+      const first = g[0];
+      return first !== undefined && Math.hypot(first.x - point.x, first.y - point.y) < distance;
+    });
     if (group) group.push(point);
     else groups.push([point]);
   }

@@ -76,7 +76,7 @@ export const ReportBlockMenu = ({ targetType, targetId, authorId, authorName }: 
           <form onSubmit={report} className="space-y-4">
             <label className="block text-sm text-foreground">
               Reason
-              <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none">
+              <select value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-lg border border-border bg-secondary px-3 py-2.5 text-sm text-foreground focus:border-primary focus:outline-hidden">
                 {REPORT_REASONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
             </label>

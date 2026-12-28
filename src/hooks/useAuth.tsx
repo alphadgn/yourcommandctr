@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import type { Enums } from "@/integrations/supabase/types";
 import { useInactivityTimer } from "@/hooks/useInactivityTimer";
 import { isApprovedHost } from "../../supabase/functions/_shared/media-policy";

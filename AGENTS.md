@@ -14,3 +14,6 @@
 - Breaking privilege changes that the published app still depends on live in `supabase/release/` until after publication. The migration folders apply immediately to the live site.
 - Auction pages are watch-only; only `/manage-auctions` asks `media-token` for `mode: 'host'`. A request without a mode still hosts for the owner so the published app keeps working; require the mode after publication.
 - Account deletion goes through `delete-account`: cancel billing first, erase data with the backend-only `erase_account`, then soft-delete the sign-in. This never leaves a deleted member paying and keeps bid history intact; new tables holding member data must be added to `erase_account`.
+
+- The app runs on TanStack Start: each page address is a file in `src/routes/` (shared frame in `_app.tsx`, sign-in guards on the route file), and existing navigation goes through `src/lib/router-compat.tsx`. Pages are prepared on the server first, so browser-only libraries (maps, media) load on the client, as `ClientServiceMap` does.
+- Services called only by the app are server functions in `src/lib/*.functions.ts`, with server-only helpers in `*.server.ts` and the member's session attached by `src/lib/auth-attacher.ts`. Webhooks, scheduled jobs and the functions another rule here names stay Edge Functions, because their addresses or guarantees are fixed.

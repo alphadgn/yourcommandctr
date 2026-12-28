@@ -49,7 +49,7 @@ const OtherTitleServicesPage = () => {
                 {provider.phone ? (
                   <a
                     href={formatPhoneHref(provider.phone)}
-                    onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(provider.phone))}
+                    onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(provider.phone ?? ""))}
                     target="_top"
                     rel="noopener noreferrer"
                     className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90 sm:w-auto"

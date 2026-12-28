@@ -1,0 +1,82 @@
+{
+ "functions": [
+  {
+   "name": "check-subscription",
+   "classification": "internal-only",
+   "signal": "called from src/hooks/useSubscription.ts",
+   "outcome": "migrated"
+  },
+  {
+   "name": "create-checkout",
+   "classification": "internal-only",
+   "signal": "called from src/hooks/useSubscription.ts",
+   "outcome": "migrated"
+  },
+  {
+   "name": "customer-portal",
+   "classification": "internal-only",
+   "signal": "called from src/hooks/useSubscription.ts",
+   "outcome": "migrated"
+  },
+  {
+   "name": "plaid-link-token",
+   "classification": "internal-only",
+   "signal": "called from src/pages/AuctionsPage.tsx",
+   "outcome": "migrated"
+  },
+  {
+   "name": "plaid-exchange-token",
+   "classification": "internal-only",
+   "signal": "called from src/pages/AuctionsPage.tsx",
+   "outcome": "migrated"
+  },
+  {
+   "name": "verify-bid",
+   "classification": "internal-only",
+   "signal": "called from src/pages/AuctionsPage.tsx",
+   "outcome": "migrated"
+  },
+  {
+   "name": "media-token",
+   "classification": "internal-only, pinned by project rule",
+   "signal": "AGENTS.md keeps LiveKit token signing in an edge function; shares _shared/media.ts with livekit-webhook and media-cleanup; the published app's mode-less requests depend on it",
+   "outcome": "left"
+  },
+  {
+   "name": "member-phone",
+   "classification": "internal-only, pinned by project rule",
+   "signal": "AGENTS.md: another member's phone is served only by the member-phone function",
+   "outcome": "left"
+  },
+  {
+   "name": "delete-account",
+   "classification": "internal-only, pinned by project rule",
+   "signal": "AGENTS.md: account deletion goes through delete-account",
+   "outcome": "left"
+  },
+  {
+   "name": "livekit-webhook",
+   "classification": "webhook receiver",
+   "signal": "verifies the LiveKit webhook signature",
+   "outcome": "left"
+  },
+  {
+   "name": "stripe-webhook",
+   "classification": "webhook receiver",
+   "signal": "verifies stripe-signature header",
+   "outcome": "left"
+  },
+  {
+   "name": "media-cleanup",
+   "classification": "cron target",
+   "signal": "authenticates LOVABLE_CRON_SECRET via _shared/cron-auth.ts",
+   "outcome": "left"
+  },
+  {
+   "name": "process-email-queue",
+   "classification": "cron target",
+   "signal": "scheduled in supabase/migrations/20260728121352_email_infra.sql",
+   "outcome": "left"
+  }
+ ]
+}

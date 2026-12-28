@@ -171,12 +171,14 @@ const ServiceMap = <T extends MapListing>({ listings, color, typeLabel, searchLo
         }
         // Pins that would cover each other become one selectable marker at a real stored point.
         groupOverlapping(cell, 14).forEach((group) => {
+          const first = group[0];
+          if (!first) return;
           if (group.length === 1) {
-            singles.push({ ...group[0], text: branchLabel(group[0].listing) });
+            singles.push({ ...first, text: branchLabel(first.listing) });
             return;
           }
           const title = `${group.length} places at this spot`;
-          const marker = L.marker(group[0].position, { icon: stackIcon(group.length), title, alt: title });
+          const marker = L.marker(first.position, { icon: stackIcon(group.length), title, alt: title });
           const popup = L.popup({ className: "dark-popup", offset: [0, -8] });
           popup.setContent(chooser(group.map((p) => p.listing), popup));
           marker.bindPopup(popup).addTo(layer);

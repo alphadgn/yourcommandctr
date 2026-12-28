@@ -4,7 +4,7 @@ import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
 import { lookupAddress } from "@/lib/geocode";
 import { supabase } from "@/integrations/supabase/client";
-import { Navigate } from "react-router-dom";
+import { Navigate } from "@/lib/router-compat";
 import { toast } from "sonner";
 import type { Enums, Tables } from "@/integrations/supabase/types";
 import { BackButton } from "@/components/layout/BackButton";
@@ -320,7 +320,7 @@ const AdminUsersPage = () => {
                     <tr key={u.user_id} className="border-b border-border last:border-0">
                       <td className="px-4 py-3 text-center">
                         {editingId === u.user_id ? (
-                          <input value={editName} onChange={(e) => setEditName(e.target.value)} className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-none focus:border-primary w-full max-w-[200px]" />
+                          <input value={editName} onChange={(e) => setEditName(e.target.value)} className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-hidden focus:border-primary w-full max-w-[200px]" />
                         ) : (
                           <>
                             <p className="font-medium text-foreground">{u.name || "Unnamed"}</p>
@@ -330,7 +330,7 @@ const AdminUsersPage = () => {
                       </td>
                       <td className="px-4 py-3 text-center">
                         {editingId === u.user_id ? (
-                          <div><select value={editRole} onChange={(e) => { setEditRole(e.target.value as Enums<"app_role">); setEditHostApproved(false); }} className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-none focus:border-primary">
+                          <div><select value={editRole} onChange={(e) => { setEditRole(e.target.value as Enums<"app_role">); setEditHostApproved(false); }} className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-hidden focus:border-primary">
                             {roles.map((r) => (<option key={r} value={r}>{r}</option>))}
                           </select>
                           {editRole === "broker" && <label className="mt-2 flex items-center justify-center gap-2 text-xs"><input type="checkbox" checked={editHostApproved} onChange={(event) => setEditHostApproved(event.target.checked)} />Approve auction hosting</label>}</div>
@@ -379,15 +379,15 @@ const AdminUsersPage = () => {
                       <td className="px-4 py-3 text-center">
                         {editBizId === biz.id ? (
                           <div className="space-y-1">
-                            <input value={editBizName} onChange={(e) => setEditBizName(e.target.value)} placeholder="Name" className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-none focus:border-primary w-full" />
+                            <input value={editBizName} onChange={(e) => setEditBizName(e.target.value)} placeholder="Name" className="rounded border border-border bg-secondary px-2 py-1 text-sm text-foreground focus:outline-hidden focus:border-primary w-full" />
                             <div className="md:hidden space-y-1">
-                              <input value={editBizAddress} onChange={(e) => setEditBizAddress(e.target.value)} placeholder="Street Address" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-full" />
+                              <input value={editBizAddress} onChange={(e) => setEditBizAddress(e.target.value)} placeholder="Street Address" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-full" />
                               <div className="flex gap-1">
-                                <input value={editBizCity} onChange={(e) => setEditBizCity(e.target.value)} placeholder="City" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary flex-1" />
-                                <input value={editBizState} onChange={(e) => setEditBizState(e.target.value)} placeholder="State" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-16" />
-                                <input value={editBizZip} onChange={(e) => setEditBizZip(e.target.value)} placeholder="Zip" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-20" />
+                                <input value={editBizCity} onChange={(e) => setEditBizCity(e.target.value)} placeholder="City" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary flex-1" />
+                                <input value={editBizState} onChange={(e) => setEditBizState(e.target.value)} placeholder="State" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-16" />
+                                <input value={editBizZip} onChange={(e) => setEditBizZip(e.target.value)} placeholder="Zip" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-20" />
                               </div>
-                              <input value={editBizPhone} onChange={(e) => setEditBizPhone(e.target.value)} placeholder="Phone" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-full" />
+                              <input value={editBizPhone} onChange={(e) => setEditBizPhone(e.target.value)} placeholder="Phone" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-full" />
                             </div>
                           </div>
                         ) : (
@@ -404,11 +404,11 @@ const AdminUsersPage = () => {
                       <td className="px-4 py-3 hidden md:table-cell text-center">
                         {editBizId === biz.id ? (
                           <div className="space-y-1">
-                            <input value={editBizAddress} onChange={(e) => setEditBizAddress(e.target.value)} placeholder="Street" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-full" />
+                            <input value={editBizAddress} onChange={(e) => setEditBizAddress(e.target.value)} placeholder="Street" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-full" />
                             <div className="flex gap-1">
-                              <input value={editBizCity} onChange={(e) => setEditBizCity(e.target.value)} placeholder="City" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary flex-1" />
-                              <input value={editBizState} onChange={(e) => setEditBizState(e.target.value)} placeholder="ST" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-12" />
-                              <input value={editBizZip} onChange={(e) => setEditBizZip(e.target.value)} placeholder="Zip" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-16" />
+                              <input value={editBizCity} onChange={(e) => setEditBizCity(e.target.value)} placeholder="City" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary flex-1" />
+                              <input value={editBizState} onChange={(e) => setEditBizState(e.target.value)} placeholder="ST" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-12" />
+                              <input value={editBizZip} onChange={(e) => setEditBizZip(e.target.value)} placeholder="Zip" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-16" />
                             </div>
                           </div>
                         ) : (
@@ -419,7 +419,7 @@ const AdminUsersPage = () => {
                       </td>
                       <td className="px-4 py-3 hidden md:table-cell text-center">
                         {editBizId === biz.id ? (
-                          <input value={editBizPhone} onChange={(e) => setEditBizPhone(e.target.value)} placeholder="Phone" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-none focus:border-primary w-full" />
+                          <input value={editBizPhone} onChange={(e) => setEditBizPhone(e.target.value)} placeholder="Phone" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-full" />
                         ) : (
                           <p className="text-xs text-muted-foreground">{biz.phone || "—"}</p>
                         )}

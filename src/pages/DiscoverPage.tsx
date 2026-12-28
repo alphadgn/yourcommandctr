@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, Filter, Plus, MapPin, X, Info, Shield, FileText, Wrench, Truck, Star, ChevronDown, ChevronUp, Package, Recycle } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { BackButton } from "@/components/layout/BackButton";
@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { AnimatePresence, motion } from "framer-motion";
 import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import BusinessReviews from "@/components/reviews/BusinessReviews";
-import ServiceMap from "@/components/discover/ServiceMap";
+import ServiceMap from "@/components/discover/ClientServiceMap";
 import BusinessLocationDialog from "@/components/discover/BusinessLocationDialog";
 import ServiceListingContainer from "@/components/discover/ServiceListingContainer";
 import type { Tables } from "@/integrations/supabase/types";
@@ -69,7 +69,7 @@ const DiscoverBusinessCard = ({ biz, isAdmin, toggleSubscription, onSetLocation,
           {biz.phone && (
             <a
               href={formatPhoneHref(biz.phone)}
-              onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(biz.phone))}
+              onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(biz.phone ?? ""))}
               target="_top"
               rel="noopener noreferrer"
               className="text-xs text-primary mt-1 hover:underline block"
@@ -143,7 +143,7 @@ const isBusinessOpen = (biz: Business): boolean => {
   if (is24Hour(biz)) return true;
   const now = new Date();
   const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-  const currentDay = days[now.getDay()];
+  const currentDay = days[now.getDay()] ?? "";
   const openDays = biz.open_days || ["monday", "tuesday", "wednesday", "thursday", "friday"];
   if (!openDays.includes(currentDay)) return false;
   const openTime = biz.open_time || "09:00:00";
@@ -210,11 +210,11 @@ const DiscoverPage = () => {
       setBusinesses((bizRes.data as Business[]) || []);
       const stats: Record<string, { avg: number; count: number }> = {};
       (reviewsRes.data || []).forEach((r: any) => {
-        if (!stats[r.business_id]) stats[r.business_id] = { avg: 0, count: 0 };
-        stats[r.business_id].count++;
-        stats[r.business_id].avg += r.rating;
+        const entry = (stats[r.business_id] ??= { avg: 0, count: 0 });
+        entry.count++;
+        entry.avg += r.rating;
       });
-      Object.keys(stats).forEach((k) => { stats[k].avg = stats[k].avg / stats[k].count; });
+      Object.values(stats).forEach((entry) => { entry.avg = entry.avg / entry.count; });
       setReviewStats(stats);
       setLoading(false);
     };
@@ -330,7 +330,7 @@ const DiscoverPage = () => {
         <div className="flex gap-3 mb-6">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or type..." className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name or type..." className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden" />
           </div>
           <button className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground hover:bg-muted">
             <Filter className="h-4 w-4" /> Filter
@@ -353,7 +353,7 @@ const DiscoverPage = () => {
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="absolute top-3 left-3 z-[1000] rounded-xl border border-border bg-card/95 backdrop-blur-sm p-3 shadow-card max-w-[220px]"
+                className="absolute top-3 left-3 z-[1000] rounded-xl border border-border bg-card/95 backdrop-blur-xs p-3 shadow-card max-w-[220px]"
               >
                 <div className="flex items-start justify-between gap-2 mb-2">
                   <div className="flex items-center gap-1.5">

@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Car, Gavel, Map, MessageSquare, ArrowRight, TrendingUp, Users, Zap, FileText, Radio } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { StatCard } from "@/components/shared/StatCard";
 import Footer from "@/components/layout/Footer";
 import { useAuth } from "@/hooks/useAuth";

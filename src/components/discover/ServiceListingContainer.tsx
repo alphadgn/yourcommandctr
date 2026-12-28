@@ -12,6 +12,7 @@ export default function ServiceListingContainer({ children, resetKey }: { childr
       const cards = Array.from(inner.children);
       if (!cards.length) { outer.style.maxHeight = "70dvh"; return; }
       const lastVisible = cards[Math.min(cards.length, 3) - 1];
+      if (!lastVisible) return;
       const height = lastVisible.getBoundingClientRect().bottom - inner.getBoundingClientRect().top;
       outer.style.maxHeight = `min(${height}px, 70dvh)`;
     };

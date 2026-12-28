@@ -25,6 +25,6 @@ describe('external media URL safety',()=>{
  it.each(['https://youtube.com/watch?v=x','https://youtu.be/x','https://www.facebook.com/watch/x'])('rejects watch pages: %s',url=>{expect(validateMediaUrl(url)).toContain('watch page');});
 });
 describe('latest message history',()=>{
- it('keeps the latest 100 messages in chronological order',()=>{const rows=Array.from({length:105},(_,i)=>({id:String(i).padStart(3,'0'),created_at:new Date(i*1000).toISOString()}));const result=latestMessages(rows.reverse());expect(result).toHaveLength(100);expect(result[0].id).toBe('005');expect(result[99].id).toBe('104');});
+ it('keeps the latest 100 messages in chronological order',()=>{const rows=Array.from({length:105},(_,i)=>({id:String(i).padStart(3,'0'),created_at:new Date(i*1000).toISOString()}));const result=latestMessages(rows.reverse());expect(result).toHaveLength(100);expect(result[0]!.id).toBe('005');expect(result[99]!.id).toBe('104');});
  it('deduplicates messages while preserving the newest update',()=>{expect(latestMessages([{id:'a',created_at:'1',content:'old'},{id:'a',created_at:'1',content:'new'}])).toEqual([{id:'a',created_at:'1',content:'new'}]);});
 });

@@ -1,7 +1,7 @@
 import { Menu, Search, LogIn } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { NotificationDropdown } from "./NotificationDropdown";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
@@ -23,7 +23,7 @@ export const TopBar = ({ onMenuClick }: TopBarProps) => {
         <input
           type="text"
           placeholder="Search vehicles, dealers, auctions..."
-          className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-full rounded-lg border border-border bg-secondary pl-10 pr-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary"
         />
       </div>
 

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "@/lib/router-compat";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { Building2 } from "lucide-react";
@@ -105,7 +105,7 @@ const RegisterBusinessPage = () => {
             <input
               value={form.name}
               onChange={(e) => update("name", e.target.value)}
-              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
               placeholder="Your business name"
               required
             />
@@ -117,7 +117,7 @@ const RegisterBusinessPage = () => {
               id="business-type"
               value={form.type}
               onChange={(e) => update("type", e.target.value)}
-              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-hidden"
             >
               {businessTypes.filter((t) => role === "admin" || !freeListingTypes.has(t.value)).map((t) => (
                 <option key={t.value} value={t.value}>{t.label}</option>
@@ -131,7 +131,7 @@ const RegisterBusinessPage = () => {
               value={form.description}
               onChange={(e) => update("description", e.target.value)}
               rows={3}
-              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none resize-none"
+              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden resize-none"
               placeholder="What does your business offer?"
             />
           </div>
@@ -141,7 +141,7 @@ const RegisterBusinessPage = () => {
             <input
               value={form.phone}
               onChange={(e) => update("phone", e.target.value)}
-              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
               placeholder="(555) 123-4567"
             />
           </div>
@@ -152,7 +152,7 @@ const RegisterBusinessPage = () => {
             <input
               value={form.street_address}
               onChange={(e) => update("street_address", e.target.value)}
-              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+              className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
               placeholder="123 Main St"
             />
           </div>
@@ -162,7 +162,7 @@ const RegisterBusinessPage = () => {
               <input
                 value={form.city}
                 onChange={(e) => update("city", e.target.value)}
-                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                 placeholder="Atlanta"
               />
             </div>
@@ -171,7 +171,7 @@ const RegisterBusinessPage = () => {
               <input
                 value={form.state}
                 onChange={(e) => update("state", e.target.value)}
-                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                 placeholder="GA"
               />
             </div>
@@ -180,7 +180,7 @@ const RegisterBusinessPage = () => {
               <input
                 value={form.zip_code}
                 onChange={(e) => update("zip_code", e.target.value)}
-                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                 placeholder="30301"
               />
             </div>
@@ -193,7 +193,7 @@ const RegisterBusinessPage = () => {
                 value={form.open_time}
                 onChange={(e) => update("open_time", e.target.value)}
                 type="time"
-                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-hidden"
               />
             </div>
             <div>
@@ -202,7 +202,7 @@ const RegisterBusinessPage = () => {
                 value={form.close_time}
                 onChange={(e) => update("close_time", e.target.value)}
                 type="time"
-                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground focus:border-primary focus:outline-hidden"
               />
             </div>
           </div>

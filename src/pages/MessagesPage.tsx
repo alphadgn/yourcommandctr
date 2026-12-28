@@ -142,7 +142,7 @@ const MessagesPage = () => {
                         <input
                           value={editContent}
                           onChange={(e) => setEditContent(e.target.value)}
-                          className="flex-1 rounded-lg border border-border bg-secondary px-3 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none"
+                          className="flex-1 rounded-lg border border-border bg-secondary px-3 py-1.5 text-sm text-foreground focus:border-primary focus:outline-hidden"
                           autoFocus
                         />
                         <button onClick={handleSaveEdit} className="rounded p-1 text-badge-customer"><Check className="h-4 w-4" /></button>
@@ -166,7 +166,7 @@ const MessagesPage = () => {
                   onChange={(e) => setMessageInput(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSend()}
                   placeholder={`Message #${activeChannel}`}
-                  className="flex-1 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  className="flex-1 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                 />
                 <button
                   onClick={handleSend}

@@ -178,7 +178,7 @@ const BusinessReviews = ({ businessId, businessName, isAdmin = false }: Business
           <textarea
             value={comment} onChange={(e) => setComment(e.target.value)}
             placeholder="Share your experience..."
-            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none resize-none"
+            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden resize-none"
             rows={2}
           />
           <button onClick={handleSubmit} disabled={submitting || rating === 0}
@@ -242,7 +242,7 @@ const BusinessReviews = ({ businessId, businessName, isAdmin = false }: Business
                     <div className="ml-4 space-y-1">
                       <textarea value={replyText} onChange={(e) => setReplyText(e.target.value)}
                         placeholder="Write your response..." rows={2}
-                        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none resize-none" />
+                        className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden resize-none" />
                       <div className="flex gap-1">
                         <button onClick={() => handleReply(review.id)} disabled={!replyText.trim()}
                           className="flex items-center gap-1 rounded-lg bg-gradient-primary px-3 py-1 text-[10px] font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">

@@ -3,7 +3,7 @@ import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/router-compat";
 import { toast } from "sonner";
 import { formatDirectionsHref, formatMailtoHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 import { useTitleProviders } from "@/hooks/useTitleProviders";
@@ -124,7 +124,7 @@ const TitleServicesPage = () => {
           <div
             className="group relative mt-6 block rounded-xl border border-border bg-card p-6 shadow-card transition-colors hover:border-primary/40"
           >
-            <Link to="/title-services/providers" aria-label="Open other title service providers" className="absolute inset-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+            <Link to="/title-services/providers" aria-label="Open other title service providers" className="absolute inset-0 rounded-xl focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" />
             <div className="mb-4 text-center">
               <h3 className="font-heading text-lg font-bold text-foreground flex items-center justify-center gap-2">
                 <Building2 className="h-5 w-5 text-primary" />
@@ -190,7 +190,7 @@ const TitleServicesPage = () => {
                   onChange={(e) => setFormData((f) => ({ ...f, name: e.target.value }))}
                   placeholder="Your Name *"
                   required
-                  className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                 />
                 <input
                   value={formData.email}
@@ -198,20 +198,20 @@ const TitleServicesPage = () => {
                   placeholder="Your Email *"
                   type="email"
                   required
-                  className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                 />
                 <input
                   value={formData.phone}
                   onChange={(e) => setFormData((f) => ({ ...f, phone: e.target.value }))}
                   placeholder="Your Phone"
-                  className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                  className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden"
                 />
                 <textarea
                   value={formData.details}
                   onChange={(e) => setFormData((f) => ({ ...f, details: e.target.value }))}
                   placeholder="Additional details (VIN, vehicle info, etc.)"
                   rows={3}
-                  className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none resize-none"
+                  className="w-full rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-hidden resize-none"
                 />
                 <a
                   href={serviceRequestHref}

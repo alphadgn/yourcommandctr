@@ -4,7 +4,9 @@ Confirmed: public contact support@yourautocc.pro; operator name "Your Automotive
 - [x] In-app account deletion (backend function and screens). A real deletion has not been run on the live backend.
 - [x] Report and block for messages and reviews, admin report queue, word filter.
 - [x] 142 app tests, local database rule tests, build and desktop/phone preview checks.
-- [ ] Mobile app: needs the TanStack Start upgrade (waiting on the owner's answer).
+- [x] TanStack Start upgrade (preview only, not published): 17 page addresses, 6 sign-in guards, theme and 142 tests carried over; six app-only services moved to server functions, seven kept as Edge Functions. Signed-in subscription check verified; checkout, billing portal, bank link and bidding were not exercised live.
+- [ ] Mobile app: add it on the owner's next message, now that the upgrade is in place.
+- [ ] After the owner publishes and is confident: remove the six old deployed services (only on request).
 - [ ] Before submission: set up the support@yourautocc.pro mailbox (owner); publish the preview (owner).
 - [ ] Before submission: bank verification still uses Plaid's test mode; side-menu Upgrade and Profile Security Settings buttons do nothing; signup without a name shows the email on posts.
 - [ ] Found: bids on an approved broker's auction are refused (place_bid_atomic still allows only dealer/admin hosts). Offer to fix.
