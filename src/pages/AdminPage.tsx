@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Gavel, Shield, CreditCard, AlertTriangle, Activity, UserCog, Building2, MapPin, ToggleLeft, ToggleRight } from "lucide-react";
+import { Users, Gavel, Shield, CreditCard, AlertTriangle, CheckCircle, Activity, UserCog, Building2, MapPin, ToggleLeft, ToggleRight } from "lucide-react";
 import { StatCard } from "@/components/shared/StatCard";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";

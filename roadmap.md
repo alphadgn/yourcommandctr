@@ -1,3 +1,11 @@
+# Admin and Upgrade fixes (2026-12-28, preview only)
+- [ ] Side-menu Upgrade: hide for current subscribers, open checkout otherwise.
+- [ ] Member details show the member's public business numbers.
+- [ ] Search and screen-sized scrolling list for admin business lists.
+- [ ] Run Scan Now performs real checks.
+- [ ] Scan also runs every 6 hours, with saved results (owner chose this).
+- [ ] Re-check the Discover list scrolling from the recording.
+
 # App store readiness (2026-12-28)
 Confirmed: public contact support@yourautocc.pro; operator name "Your Automotive Command Center".
 - [x] Privacy Policy, Terms, public account-deletion page and links (drafts; owner should have them reviewed).
