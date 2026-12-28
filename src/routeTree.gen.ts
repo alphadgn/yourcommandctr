@@ -27,6 +27,7 @@ import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminUsersRouteImport } from './routes/_app/admin/users'
 import { Route as AppTitleServicesIndexRouteImport } from './routes/_app/title-services/index'
 import { Route as AppTitleServicesProvidersRouteImport } from './routes/_app/title-services/providers'
+import { Route as ApiWorkflowsWorkflowIdStepsRouteImport } from './routes/api/workflows/$workflowId/steps'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -118,6 +119,12 @@ const AppTitleServicesProvidersRoute =
     path: '/title-services/providers',
     getParentRoute: () => AppRoute,
   } as any)
+const ApiWorkflowsWorkflowIdStepsRoute =
+  ApiWorkflowsWorkflowIdStepsRouteImport.update({
+    id: '/api/workflows/$workflowId/steps',
+    path: '/api/workflows/$workflowId/steps',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/title-services/providers': typeof AppTitleServicesProvidersRoute
   '/admin/': typeof AppAdminIndexRoute
   '/title-services/': typeof AppTitleServicesIndexRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -156,6 +164,7 @@ export interface FileRoutesByTo {
   '/title-services/providers': typeof AppTitleServicesProvidersRoute
   '/admin': typeof AppAdminIndexRoute
   '/title-services': typeof AppTitleServicesIndexRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -177,6 +186,7 @@ export interface FileRoutesById {
   '/_app/title-services/providers': typeof AppTitleServicesProvidersRoute
   '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/title-services/': typeof AppTitleServicesIndexRoute
+  '/api/workflows/$workflowId/steps': typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/title-services/providers'
     | '/admin/'
     | '/title-services/'
+    | '/api/workflows/$workflowId/steps'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/title-services/providers'
     | '/admin'
     | '/title-services'
+    | '/api/workflows/$workflowId/steps'
   id:
     | '__root__'
     | '/_app'
@@ -237,12 +249,14 @@ export interface FileRouteTypes {
     | '/_app/title-services/providers'
     | '/_app/admin/'
     | '/_app/title-services/'
+    | '/api/workflows/$workflowId/steps'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiWorkflowsWorkflowIdStepsRoute: typeof ApiWorkflowsWorkflowIdStepsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -373,6 +387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTitleServicesProvidersRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/workflows/$workflowId/steps': {
+      id: '/api/workflows/$workflowId/steps'
+      path: '/api/workflows/$workflowId/steps'
+      fullPath: '/api/workflows/$workflowId/steps'
+      preLoaderRoute: typeof ApiWorkflowsWorkflowIdStepsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -418,6 +439,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiWorkflowsWorkflowIdStepsRoute: ApiWorkflowsWorkflowIdStepsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

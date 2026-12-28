@@ -1,10 +1,14 @@
 # Admin and Upgrade fixes (2026-12-28, preview only)
-- [ ] Side-menu Upgrade: hide for current subscribers, open checkout otherwise.
-- [ ] Member details show the member's public business numbers.
-- [ ] Search and screen-sized scrolling list for admin business lists.
-- [ ] Run Scan Now performs real checks.
-- [ ] Scan also runs every 6 hours, with saved results (owner chose this).
-- [ ] Re-check the Discover list scrolling from the recording.
+- [x] Side-menu Upgrade: hide for current subscribers, open checkout otherwise.
+- [x] Member details show the member's public business numbers.
+- [x] Search and screen-sized scrolling list for admin business lists.
+- [x] Run Scan Now performs real checks.
+- [x] Scan also runs every 6 hours, with saved results (owner chose this).
+- [x] Re-check the Discover list scrolling from the recording.
+- [x] 149 app tests, database rule tests, build and phone/desktop preview checks. Checkout page opens (no payment made).
+- [ ] 6-hour scan starts only after the owner publishes.
+- [ ] After publishing: apply the phone privacy lock (the scan reports it as needing attention).
+- [ ] Profile's Security Settings button still does nothing.
 
 # App store readiness (2026-12-28)
 Confirmed: public contact support@yourautocc.pro; operator name "Your Automotive Command Center".
@@ -16,7 +20,7 @@ Confirmed: public contact support@yourautocc.pro; operator name "Your Automotive
 - [ ] Mobile app: add it on the owner's next message, now that the upgrade is in place.
 - [ ] After the owner publishes and is confident: remove the six old deployed services (only on request).
 - [ ] Before submission: set up the support@yourautocc.pro mailbox (owner); publish the preview (owner).
-- [ ] Before submission: bank verification still uses Plaid's test mode; side-menu Upgrade and Profile Security Settings buttons do nothing; signup without a name shows the email on posts.
+- [ ] Before submission: bank verification still uses Plaid's test mode; Profile Security Settings button does nothing; signup without a name shows the email on posts.
 - [ ] Found: bids on an approved broker's auction are refused (place_bid_atomic still allows only dealer/admin hosts). Offer to fix.
 
 # Compact Discover listings (2026-12-28, preview only)

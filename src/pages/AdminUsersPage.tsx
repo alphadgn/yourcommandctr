@@ -210,7 +210,7 @@ const AdminUsersPage = () => {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-1 justify-center">
+        <div className="flex gap-2 mb-6 overflow-x-auto pb-1 justify-center-safe">
           {([
             { key: "users" as const, icon: Users, label: "Users", count: users.length },
             { key: "businesses" as const, icon: Building2, label: "Businesses", count: businesses.length },

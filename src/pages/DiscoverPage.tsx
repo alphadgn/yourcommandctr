@@ -344,7 +344,7 @@ const DiscoverPage = () => {
           {(locationStatus === "denied" || locationStatus === "unavailable") && <button type="button" onClick={locateUser} className="rounded-md border border-border px-3 py-1 text-foreground">Retry location</button>}
           <Link to="/profile" className="text-primary underline">Change radius</Link>
         </div>
-        <div className="relative mb-2">
+        <div className="relative isolate mb-2">
           <ServiceMap listings={filtered} searchLocation={userLocation} searchRadius={searchRadius} color={getStatusColor} typeLabel={(b) => getBusinessTypeLabel(b.type)} />
 
           <AnimatePresence>

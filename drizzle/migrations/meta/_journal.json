@@ -141,6 +141,13 @@
       "when": 1798422652666,
       "tag": "0019_security_scan_history_and_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798422678759,
+      "tag": "0020_security_scan_policy_speed",
+      "breakpoints": true
     }
   ]
 }
