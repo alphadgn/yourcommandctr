@@ -1,3 +1,7 @@
+# Compact Discover listings (2026-12-28, preview only)
+- [x] Limit the listings window to at most three cards, capped for small screens, and allow page scrolling at its boundaries.
+- [x] Verified desktop and 440px/320px phones: all 13 real nearby listings retained, three-card/screen cap, last listing reachable, page top/bottom, phone boundary wheel scrolling, search reset and empty state. All 134 tests and build checks passed; no listing edits or publication. Physical iPhone Safari remains untested.
+
 # Light/dark mode and pill-toggle correction (2026-12-27, preview only)
 - [x] Add a shared theme toggle at the top of authentication and normal pages; preserve the dark default.
 - [x] Keep toggle tracks elongated on touch screens and circular thumbs sliding horizontally.

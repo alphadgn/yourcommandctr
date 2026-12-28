@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
-/** Measure the actual first ten cards, including wrapped addresses and review panels. */
+/** Fit at most three actual cards, capped to the screen height on small devices. */
 export default function ServiceListingContainer({ children, resetKey }: { children: ReactNode; resetKey: string }) {
   const viewport = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -10,17 +10,19 @@ export default function ServiceListingContainer({ children, resetKey }: { childr
     outer.scrollTop = 0;
     const measure = () => {
       const cards = Array.from(inner.children);
-      if (cards.length <= 10) { outer.style.maxHeight = "none"; return; }
-      outer.style.maxHeight = `${cards[9].getBoundingClientRect().bottom - inner.getBoundingClientRect().top}px`;
+      if (!cards.length) { outer.style.maxHeight = "70dvh"; return; }
+      const lastVisible = cards[Math.min(cards.length, 3) - 1];
+      const height = lastVisible.getBoundingClientRect().bottom - inner.getBoundingClientRect().top;
+      outer.style.maxHeight = `min(${height}px, 70dvh)`;
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(inner);
-    Array.from(inner.children).slice(0, 10).forEach((card) => observer.observe(card));
+    Array.from(inner.children).slice(0, 3).forEach((card) => observer.observe(card));
     return () => observer.disconnect();
   }, [children, resetKey]);
   return <div ref={viewport} role="region" aria-label="Service listings" tabIndex={0}
-    className="overflow-y-auto overscroll-y-contain rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+    className="overflow-y-auto rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
     <div ref={content} className="flex flex-col gap-3">{children}</div>
   </div>;
 }
