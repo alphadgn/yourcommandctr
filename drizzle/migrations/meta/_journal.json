@@ -134,6 +134,13 @@
       "when": 1798422153929,
       "tag": "0018_admin_security_scan",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798422652666,
+      "tag": "0019_security_scan_history_and_schedule",
+      "breakpoints": true
     }
   ]
 }

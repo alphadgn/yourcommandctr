@@ -746,6 +746,28 @@ export type Database = {
         }
         Relationships: []
       }
+      security_scans: {
+        Row: {
+          id: string
+          ran_at: string
+          results: NonNullable<Json>
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          ran_at?: string
+          results: NonNullable<Json>
+          source: string
+        }
+        Update: {
+          id?: string
+          ran_at?: string
+          results?: NonNullable<Json>
+          source?: string
+        }
+        Relationships: []
+      }
       suppressed_emails: {
         Row: {
           created_at: string
@@ -1023,6 +1045,16 @@ export type Database = {
       refresh_auction_bid_total: {
         Args: { target_vehicle_id: string }
         Returns: undefined
+      }
+      save_security_scan: { Args: { _source: string }; Returns: Json }
+      security_scan_checks: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          check_key: string
+          issue_count: number
+          items: string
+          passed: boolean
+        }[]
       }
       take_media_request: { Args: { p_user_id: string }; Returns: boolean }
     }
