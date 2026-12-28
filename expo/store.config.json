@@ -1,0 +1,33 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Automotive Command Center",
+        "subtitle": "Car Care, Garage & Vehicle Hub",
+        "description": "Your car deserves a home base.\n\nAutomotive Command Center brings your driving life into one clean, fast app. Open it and step into a dashboard designed for people who care about their vehicles.\n\nA polished look, smooth animations and tactile haptic feedback make every tap feel responsive. Your account is protected with secure sign-in, and your preferences are saved on your device so the app is ready when you are.\n\nStay in the loop with notifications, and jump straight to what matters with quick actions from your home screen.\n\nDownload it and take command of your automotive world.",
+        "keywords": [
+          "maintenance",
+          "auto",
+          "driver",
+          "dashboard",
+          "tracker",
+          "service",
+          "reminder",
+          "motor",
+          "fleet"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Automotive Command Center",
+        "shortDescription": "A sleek hub for drivers who want their vehicle life in one place.",
+        "fullDescription": "Automotive Command Center is a single home for your driving life. From the first screen, the app presents a clean, modern dashboard built for people who care about their vehicles.\n\nThe interface uses smooth animations, soft gradients and glass-style effects, with haptic feedback that makes each tap feel responsive. Custom typography keeps everything sharp and easy to read, whether you are in the garage or on the go.\n\nYour account is protected by secure sign-in, and the app remembers your preferences on your device so it opens ready to use. Notifications keep you informed, and home screen quick actions let you jump to what you need without extra taps.\n\nIf you want a stylish, fast and focused companion for everything automotive, this is it. Install it and take command of your garage, your car and your drive."
+      }
+    }
+  }
+}
