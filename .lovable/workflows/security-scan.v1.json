@@ -1,0 +1,53 @@
+{
+  "manifestVersion": 1,
+  "sdkVersion": "1.4.0",
+  "workflowId": "security-scan",
+  "description": "Runs the Admin security scan and saves the result.",
+  "workflowVersion": "v1",
+  "triggers": [
+    {
+      "id": "security-scan-every-6-hours",
+      "schedule": {
+        "cadence": {
+          "daily": {
+            "hours": [
+              0,
+              6,
+              12,
+              18
+            ]
+          }
+        },
+        "timeZone": "UTC",
+        "enabled": true,
+        "overlapPolicy": "skip",
+        "input": {}
+      }
+    }
+  ],
+  "graph": {
+    "source": "inferred",
+    "scope": "handler",
+    "complete": true,
+    "nodes": [
+      {
+        "id": "node-0",
+        "label": "Run security scan",
+        "step": {
+          "stepId": "run-security-scan",
+          "description": "Checks account and data access settings and saves the result for administrators to see. It changes no other data and sends no messages.",
+          "executionPolicy": {
+            "maxAttempts": 3,
+            "retryBackoffStrategy": "WORKFLOW_MANIFEST_RETRY_BACKOFF_STRATEGY_V1_EXPONENTIAL",
+            "retryBaseMs": 500,
+            "hasCustomShouldRetry": false
+          }
+        }
+      }
+    ],
+    "edges": [],
+    "diagnostics": []
+  },
+  "current": true,
+  "routePath": "/api/workflows"
+}
