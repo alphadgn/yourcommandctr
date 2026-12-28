@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Gavel, Shield, CreditCard, AlertTriangle, CheckCircle, XCircle, Wrench, Activity, UserCog, Building2, MapPin, ToggleLeft, ToggleRight } from "lucide-react";
+import { Users, Gavel, Shield, CreditCard, AlertTriangle, Activity, UserCog, Building2, MapPin, ToggleLeft, ToggleRight } from "lucide-react";
 import { StatCard } from "@/components/shared/StatCard";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
@@ -11,6 +11,9 @@ import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { isShownToCustomers } from "@/lib/mapPins";
 import { ReportsPanel } from "@/components/admin/ReportsPanel";
+import { SecurityPanel } from "@/components/admin/SecurityPanel";
+import { BusinessListFrame } from "@/components/admin/BusinessListFrame";
+import { filterBusinesses } from "@/lib/businessSearch";
 
 interface UserWithRole {
   user_id: string;
@@ -21,7 +24,7 @@ interface UserWithRole {
 const AdminPage = () => {
   const { role, loading: authLoading } = useAuth();
   const [tab, setTab] = useState<"overview" | "reports" | "users" | "businesses" | "security">("overview");
-  const [showFixModal, setShowFixModal] = useState<number | null>(null);
+  const [bizQuery, setBizQuery] = useState("");
   const [users, setUsers] = useState<UserWithRole[]>([]);
   const [auctions, setAuctions] = useState<Tables<"auctions">[]>([]);
   const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
@@ -66,11 +69,7 @@ const AdminPage = () => {
   const activeAuctions = auctions.filter((a) => a.status === "live" || a.status === "upcoming").length;
   const premiumBiz = businesses.filter((b) => b.subscription_active).length;
 
-  const mockVulnerabilities = [
-    { id: 1, name: "Outdated dependency: lodash", severity: "high", desc: "Prototype pollution vulnerability in lodash <4.17.21", fix: "Update lodash to 4.17.21+", status: "open" },
-    { id: 2, name: "Missing rate limiting on /auth/login", severity: "medium", desc: "No rate limiting could allow brute force attacks", fix: "Add rate limiting middleware", status: "open" },
-    { id: 3, name: "XSS in message rendering", severity: "high", desc: "User content not sanitized before rendering", fix: "Add DOMPurify sanitization", status: "fixed" },
-  ];
+  const shownBusinesses = filterBusinesses(businesses, bizQuery);
 
   return (
     <div className="min-h-full flex flex-col">
@@ -183,8 +182,7 @@ const AdminPage = () => {
             )}
 
             {tab === "businesses" && (
-              <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
-                <div className="overflow-x-auto">
+              <BusinessListFrame query={bizQuery} onQuery={setBizQuery} shown={shownBusinesses.length} total={businesses.length}>
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-border bg-secondary">
@@ -195,7 +193,7 @@ const AdminPage = () => {
                       </tr>
                     </thead>
                     <tbody>
-                      {businesses.map((biz) => (
+                      {shownBusinesses.map((biz) => (
                         <tr key={biz.id} className="border-b border-border last:border-0">
                           <td className="px-4 py-3">
                             <p className="font-medium text-foreground">{biz.name}</p>
@@ -230,88 +228,17 @@ const AdminPage = () => {
                           </td>
                         </tr>
                       ))}
-                      {businesses.length === 0 && (
+                      {shownBusinesses.length === 0 && (
                         <tr>
-                          <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">No businesses registered</td>
+                          <td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">No businesses found</td>
                         </tr>
                       )}
                     </tbody>
                   </table>
-                </div>
-              </div>
+              </BusinessListFrame>
             )}
 
-            {tab === "security" && (
-              <div className="space-y-4">
-                <div className="rounded-xl border border-border bg-card p-4 shadow-card">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-heading text-lg font-bold text-foreground">Security Scanner</h3>
-                    <div className="text-xs text-muted-foreground">Next scan in 6h</div>
-                  </div>
-                  <button className="rounded-lg bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
-                    Run Scan Now
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  {mockVulnerabilities.map((vuln) => (
-                    <div
-                      key={vuln.id}
-                      className={`rounded-xl border p-4 ${
-                        vuln.status === "fixed"
-                          ? "border-badge-customer/20 bg-badge-customer/5"
-                          : vuln.severity === "high"
-                          ? "border-destructive/30 bg-destructive/5"
-                          : "border-accent/30 bg-accent/5"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            {vuln.status === "fixed" ? (
-                              <CheckCircle className="h-4 w-4 text-badge-customer" />
-                            ) : (
-                              <AlertTriangle className={`h-4 w-4 ${vuln.severity === "high" ? "text-destructive" : "text-accent"}`} />
-                            )}
-                            <span className="text-sm font-semibold text-foreground">{vuln.name}</span>
-                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                              vuln.severity === "high" ? "bg-destructive/20 text-destructive" : "bg-accent/20 text-accent"
-                            }`}>
-                              {vuln.severity}
-                            </span>
-                          </div>
-                          <p className="mt-1 text-xs text-muted-foreground">{vuln.desc}</p>
-                          <p className="mt-1 text-xs text-foreground/70">Fix: {vuln.fix}</p>
-                        </div>
-                        {vuln.status !== "fixed" && (
-                          <button
-                            onClick={() => setShowFixModal(vuln.id)}
-                            className="shrink-0 flex items-center gap-1 rounded-lg bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
-                          >
-                            <Wrench className="h-3 w-3" /> Fix
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {showFixModal && (
-                  <div className="fixed inset-0 z-50 flex items-center justify-center bg-surface-overlay/80">
-                    <div className="mx-4 w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-card">
-                      <h3 className="font-heading text-lg font-bold text-foreground">Confirm Fix</h3>
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        Are you sure you want to fix this vulnerability? This will apply automated patches.
-                      </p>
-                      <div className="mt-4 flex gap-3 justify-end">
-                        <button onClick={() => setShowFixModal(null)} className="rounded-lg bg-secondary px-4 py-2 text-sm text-foreground hover:bg-muted">Cancel</button>
-                        <button onClick={() => setShowFixModal(null)} className="rounded-lg bg-gradient-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">Apply Fix</button>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
+            {tab === "security" && <SecurityPanel />}
           </>
         )}
       </div>

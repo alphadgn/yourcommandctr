@@ -127,6 +127,13 @@
       "when": 1798418990014,
       "tag": "0017_app_store_safety_and_account_deletion",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798422153929,
+      "tag": "0018_admin_security_scan",
+      "breakpoints": true
     }
   ]
 }

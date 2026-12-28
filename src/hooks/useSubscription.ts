@@ -1,60 +1,53 @@
-import { useState, useEffect, useCallback } from "react";
+import { useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { checkSubscription as fetchSubscription } from "@/lib/checkSubscription.functions";
 import { createCheckout } from "@/lib/createCheckout.functions";
 import { customerPortal } from "@/lib/customerPortal.functions";
 import { useAuth } from "@/hooks/useAuth";
 
-interface SubscriptionState {
-  subscribed: boolean;
-  subscriptionEnd: string | null;
-  loading: boolean;
-}
+/** The tab opens during the tap, so phone browsers don't block it after the wait. */
+const openBillingPage = async (load: () => Promise<{ url: string | null }>) => {
+  const tab = window.open("", "_blank");
+  try {
+    const { url } = await load();
+    if (!url) throw new Error("The payment page did not open. Please try again.");
+    if (tab) {
+      tab.opener = null;
+      tab.location.href = url;
+    } else {
+      window.location.assign(url);
+    }
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+};
 
 export const useSubscription = () => {
-  const { user, role } = useAuth();
-  const [state, setState] = useState<SubscriptionState>({
-    subscribed: false,
-    subscriptionEnd: null,
-    loading: true,
+  const { user, role, roleLoading } = useAuth();
+  // Admin always has full access
+  const isAdmin = role === "admin";
+  const { data, isPending, refetch } = useQuery({
+    queryKey: ["subscription", user?.id],
+    queryFn: () => fetchSubscription(),
+    enabled: !!user && !roleLoading && !isAdmin,
+    refetchInterval: 60000,
+    staleTime: 30000,
+    retry: 1,
   });
 
-  const checkSubscription = useCallback(async () => {
-    if (!user) {
-      setState({ subscribed: false, subscriptionEnd: null, loading: false });
-      return;
-    }
-    // Admin always has full access
-    if (role === "admin") {
-      setState({ subscribed: true, subscriptionEnd: null, loading: false });
-      return;
-    }
-    try {
-      const data = await fetchSubscription();
-      setState({
-        subscribed: data.subscribed,
-        subscriptionEnd: data.subscription_end,
-        loading: false,
-      });
-    } catch {
-      setState((s) => ({ ...s, loading: false }));
-    }
-  }, [user, role]);
+  const checkSubscription = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
-  useEffect(() => {
-    checkSubscription();
-    const interval = setInterval(checkSubscription, 60000);
-    return () => clearInterval(interval);
-  }, [checkSubscription]);
-
-  const startCheckout = async () => {
-    const data = await createCheckout();
-    if (data?.url) window.open(data.url, "_blank");
+  return {
+    subscribed: isAdmin || (!!user && data?.subscribed === true),
+    subscriptionEnd: data?.subscription_end ?? null,
+    loading: !!user && (roleLoading || (!isAdmin && isPending)),
+    /** False while the plan is unknown, including when the check failed. */
+    known: !user || isAdmin || data !== undefined,
+    checkSubscription,
+    startCheckout: () => openBillingPage(() => createCheckout()),
+    openPortal: () => openBillingPage(() => customerPortal()),
   };
-
-  const openPortal = async () => {
-    const data = await customerPortal();
-    if (data?.url) window.open(data.url, "_blank");
-  };
-
-  return { ...state, checkSubscription, startCheckout, openPortal };
 };

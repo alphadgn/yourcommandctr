@@ -12,6 +12,10 @@ describe('business search', () => {
   it.each(['used auto parts', 'mason rd', 'macon', 'ga 31201', '31201'])('matches name, type or address: %s', (query) => {
     expect(filterBusinesses(rows, query).map((b) => b.name)).toContain('Zed Yard');
   });
+  it.each(['6784467343', '(678) 446-7343'])('matches a phone number: %s', (query) => {
+    const listed = { ...row('Phone Lot', 'dealer'), phone: '(678) 446-7343' };
+    expect(filterBusinesses([...rows, listed], query).map((b) => b.name)).toEqual(['Phone Lot']);
+  });
   it('keeps the list order and returns everything when cleared', () => {
     expect(filterBusinesses(rows, 'shop').map((b) => b.name)).toEqual(rows.slice(0, 11).map((b) => b.name));
     expect(filterBusinesses(rows, '  ')).toEqual(rows);

@@ -2,6 +2,7 @@ import { NavLink, useLocation } from "@/lib/router-compat";
 import { Home, Gavel, MessageSquare, User, Shield, Map, Bell, X, Car, Radio } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/useAuth";
+import { SidebarPlan } from "@/components/layout/SidebarPlan";
 
 const navItems = [
   { to: "/", icon: Home, label: "Home", requireAuth: false, adminOnly: false, hostOnly: false },
@@ -77,17 +78,7 @@ export const Sidebar = ({ open, onClose }: SidebarProps) => {
           })}
         </nav>
 
-        {!isAdmin && (
-          <div className="border-t border-border p-4">
-            <div className="rounded-lg bg-secondary p-3">
-              <p className="text-xs font-medium text-muted-foreground">Subscription</p>
-              <p className="mt-1 text-sm font-semibold text-foreground">Free Plan</p>
-              <button className="mt-2 w-full rounded-md bg-gradient-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-                Upgrade
-              </button>
-            </div>
-          </div>
-        )}
+        {!isAdmin && <SidebarPlan onClose={onClose} />}
       </aside>
     </>
   );

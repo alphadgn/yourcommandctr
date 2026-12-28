@@ -5,6 +5,7 @@ import { useEphemeralValue } from "@/hooks/useEphemeralValue";
 import { supabase } from "@/integrations/supabase/client";
 import type { Enums } from "@/integrations/supabase/types";
 import { callMemberPhone, PHONE_DISPLAY_MS, PHONE_REASONS, refusalMessage, type PhoneResponse } from "@/lib/phonePrivacy";
+import { formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
 
 interface Member {
   user_id: string;
@@ -13,7 +14,13 @@ interface Member {
 }
 
 /** One member at a time. Mount it only while that member's details are open. */
-export function MemberPhoneDialog({ member, viewerId, onClose }: { member: Member; viewerId: string; onClose: () => void }) {
+export function MemberPhoneDialog({ member, businesses, viewerId, onClose }: {
+  member: Member;
+  /** The member's own listings with a public number. */
+  businesses: { id: string; name: string; phone: string }[];
+  viewerId: string;
+  onClose: () => void;
+}) {
   const shown = useEphemeralValue<{ label: string; text: string }>(`${viewerId}:${member.user_id}`, PHONE_DISPLAY_MS);
   const [access, setAccess] = useState<PhoneResponse | null>(null);
   const [factorId, setFactorId] = useState<string | null>(null);
@@ -63,7 +70,7 @@ export function MemberPhoneDialog({ member, viewerId, onClose }: { member: Membe
   const showLastFour = () => run(async () => {
     const show = shown.capture();
     const result = await callMemberPhone({ action: "masked", userId: member.user_id });
-    if (result.outcome === "no_number") show({ label: "Phone", text: "No phone number saved" });
+    if (result.outcome === "no_number") show({ label: "Personal phone", text: "No personal number saved" });
     else if (result.outcome === "allowed") {
       show({ label: "Last four digits", text: result.lastFour ? `••• ••• ${result.lastFour}` : "Saved, but too short to show part of it" });
     } else setError(refusalMessage(result.outcome));
@@ -80,7 +87,7 @@ export function MemberPhoneDialog({ member, viewerId, onClose }: { member: Membe
       const { error: codeError } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: entered });
       // A rejected code is still reported, so the attempt is logged.
       const result = await callMemberPhone({ action: "reveal", userId: member.user_id, reason, stepUpFailed: Boolean(codeError) });
-      if (result.outcome === "no_number") show({ label: "Phone", text: "No phone number saved" });
+      if (result.outcome === "no_number") show({ label: "Personal phone", text: "No personal number saved" });
       else if (result.outcome === "allowed" && result.phone) show({ label: "Full number", text: result.phone });
       else setError(refusalMessage(result.outcome));
     });
@@ -106,6 +113,22 @@ export function MemberPhoneDialog({ member, viewerId, onClose }: { member: Membe
           <p className="text-center text-sm text-muted-foreground">Your own number is on your Profile page.</p>
         ) : (
           <div className="space-y-4">
+            {businesses.length > 0 && (
+              <ul className="divide-y divide-border rounded-lg border border-border text-center">
+                {businesses.map((business) => (
+                  <li key={business.id} className="p-3">
+                    <p className="text-xs text-muted-foreground">Business phone · {business.name}</p>
+                    <a
+                      href={formatPhoneHref(business.phone)}
+                      onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(business.phone))}
+                      className="text-lg font-semibold text-primary hover:underline"
+                    >
+                      {business.phone}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="rounded-lg border border-border bg-secondary p-3 text-center" aria-live="polite">
               {shown.value ? (
                 <>
@@ -116,7 +139,7 @@ export function MemberPhoneDialog({ member, viewerId, onClose }: { member: Membe
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-muted-foreground">Phone hidden</p>
+                  <p className="text-sm text-muted-foreground">Personal phone hidden</p>
                   <button type="button" onClick={showLastFour} disabled={busy} className="mt-2 rounded-lg border border-primary/40 px-4 py-2 text-sm font-semibold text-primary disabled:opacity-50">
                     Show last 4 digits
                   </button>

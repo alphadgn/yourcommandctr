@@ -11,6 +11,9 @@ import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { StarRating } from "@/components/reviews/BusinessReviews";
 import { MemberPhoneDialog } from "@/components/admin/MemberPhoneDialog";
+import { BusinessListFrame } from "@/components/admin/BusinessListFrame";
+import { filterBusinesses } from "@/lib/businessSearch";
+import { memberBusinessPhones } from "@/lib/memberBusinesses";
 
 interface ManagedUser {
   user_id: string;
@@ -51,6 +54,7 @@ const AdminUsersPage = () => {
   const [editBizState, setEditBizState] = useState("");
   const [editBizZip, setEditBizZip] = useState("");
   const [detailUser, setDetailUser] = useState<ManagedUser | null>(null);
+  const [bizQuery, setBizQuery] = useState("");
 
   const fetchData = async () => {
     const [profilesRes, rolesRes, bizRes, reviewsRes, blacklistRes] = await Promise.all([
@@ -113,6 +117,8 @@ const AdminUsersPage = () => {
   }
 
   if (role !== "admin") return <Navigate to="/" replace />;
+
+  const shownBusinesses = filterBusinesses(businesses, bizQuery);
 
   const startEdit = (u: ManagedUser) => { setEditingId(u.user_id); setEditRole(u.role); setEditHostApproved(u.auction_host_approved); setEditName(u.name || ""); };
   const saveEdit = async () => {
@@ -362,8 +368,7 @@ const AdminUsersPage = () => {
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">
-            <div className="overflow-x-auto">
+          <BusinessListFrame query={bizQuery} onQuery={setBizQuery} shown={shownBusinesses.length} total={businesses.length}>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-secondary">
@@ -374,7 +379,7 @@ const AdminUsersPage = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {businesses.map((biz) => (
+                  {shownBusinesses.map((biz) => (
                     <tr key={biz.id} className="border-b border-border last:border-0">
                       <td className="px-4 py-3 text-center">
                         {editBizId === biz.id ? (
@@ -383,7 +388,7 @@ const AdminUsersPage = () => {
                             <div className="md:hidden space-y-1">
                               <input value={editBizAddress} onChange={(e) => setEditBizAddress(e.target.value)} placeholder="Street Address" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-full" />
                               <div className="flex gap-1">
-                                <input value={editBizCity} onChange={(e) => setEditBizCity(e.target.value)} placeholder="City" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary flex-1" />
+                                <input value={editBizCity} onChange={(e) => setEditBizCity(e.target.value)} placeholder="City" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-0 min-w-0 flex-1" />
                                 <input value={editBizState} onChange={(e) => setEditBizState(e.target.value)} placeholder="State" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-16" />
                                 <input value={editBizZip} onChange={(e) => setEditBizZip(e.target.value)} placeholder="Zip" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-20" />
                               </div>
@@ -406,7 +411,7 @@ const AdminUsersPage = () => {
                           <div className="space-y-1">
                             <input value={editBizAddress} onChange={(e) => setEditBizAddress(e.target.value)} placeholder="Street" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-full" />
                             <div className="flex gap-1">
-                              <input value={editBizCity} onChange={(e) => setEditBizCity(e.target.value)} placeholder="City" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary flex-1" />
+                              <input value={editBizCity} onChange={(e) => setEditBizCity(e.target.value)} placeholder="City" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-0 min-w-0 flex-1" />
                               <input value={editBizState} onChange={(e) => setEditBizState(e.target.value)} placeholder="ST" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-12" />
                               <input value={editBizZip} onChange={(e) => setEditBizZip(e.target.value)} placeholder="Zip" className="rounded border border-border bg-secondary px-2 py-1 text-xs text-foreground focus:outline-hidden focus:border-primary w-16" />
                             </div>
@@ -439,17 +444,16 @@ const AdminUsersPage = () => {
                       </td>
                     </tr>
                   ))}
-                  {businesses.length === 0 && (
+                  {shownBusinesses.length === 0 && (
                     <tr><td colSpan={4} className="px-4 py-8 text-center text-sm text-muted-foreground">No businesses found</td></tr>
                   )}
                 </tbody>
               </table>
-            </div>
-          </div>
+          </BusinessListFrame>
         )}
       </div>
       {detailUser && authUser && (
-        <MemberPhoneDialog key={`${authUser.id}:${detailUser.user_id}`} member={detailUser} viewerId={authUser.id} onClose={() => setDetailUser(null)} />
+        <MemberPhoneDialog key={`${authUser.id}:${detailUser.user_id}`} businesses={memberBusinessPhones(businesses, detailUser.user_id)} member={detailUser} viewerId={authUser.id} onClose={() => setDetailUser(null)} />
       )}
       <Footer />
     </div>

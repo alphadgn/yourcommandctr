@@ -918,6 +918,15 @@ export type Database = {
     }
     Functions: {
       account_deletion_blocker: { Args: { p_user_id: string }; Returns: string }
+      admin_security_scan: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          check_key: string
+          issue_count: number
+          items: string
+          passed: boolean
+        }[]
+      }
       can_host_auction: { Args: { _user_id: string }; Returns: boolean }
       claim_media_host: {
         Args: {
