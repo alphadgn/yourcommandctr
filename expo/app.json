@@ -2,7 +2,7 @@
   "expo": {
     "name": "Your Automotive Command Center",
     "slug": "pf990617902d743bbab3b65551325cbb7",
-    "version": "1.0.0",
+    "version": "1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
