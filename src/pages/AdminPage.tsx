@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Gavel, Shield, CreditCard, AlertTriangle, CheckCircle, Activity, UserCog, Building2, MapPin, ToggleLeft, ToggleRight } from "lucide-react";
+import { Users, Gavel, Shield, CreditCard, AlertTriangle, Activity, UserCog, Building2, MapPin, ToggleLeft, ToggleRight } from "lucide-react";
 import { StatCard } from "@/components/shared/StatCard";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useAuth } from "@/hooks/useAuth";
@@ -14,6 +14,7 @@ import { ReportsPanel } from "@/components/admin/ReportsPanel";
 import { SecurityPanel } from "@/components/admin/SecurityPanel";
 import { BusinessListFrame } from "@/components/admin/BusinessListFrame";
 import { filterBusinesses } from "@/lib/businessSearch";
+import { auctionStatusAt } from "@/lib/auctionStatus";
 
 interface UserWithRole {
   user_id: string;
@@ -22,21 +23,20 @@ interface UserWithRole {
 }
 
 const AdminPage = () => {
-  const { role, loading: authLoading } = useAuth();
+  const { role, roleLoading: authLoading } = useAuth();
   const [tab, setTab] = useState<"overview" | "reports" | "users" | "businesses" | "security">("overview");
   const [bizQuery, setBizQuery] = useState("");
   const [users, setUsers] = useState<UserWithRole[]>([]);
-  const [auctions, setAuctions] = useState<Tables<"auctions">[]>([]);
+  const [liveAuctions, setLiveAuctions] = useState<number | null>(null);
   const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (role !== "admin") return;
     const fetchData = async () => {
-      const [profilesRes, rolesRes, auctionsRes, bizRes] = await Promise.all([
+      const [profilesRes, rolesRes, bizRes] = await Promise.all([
         supabase.from("profiles").select("user_id, name"),
         supabase.from("user_roles").select("user_id, role"),
-        supabase.from("auctions").select("*").order("created_at", { ascending: false }),
         supabase.from("businesses").select("*").order("created_at", { ascending: false }),
       ]);
 
@@ -47,11 +47,29 @@ const AdminPage = () => {
         return { user_id: p.user_id, name: p.name, role: r?.role || "customer" };
       });
       setUsers(merged);
-      setAuctions(auctionsRes.data || []);
       setBusinesses(bizRes.data || []);
       setLoading(false);
     };
     fetchData();
+  }, [role]);
+
+  // Re-read and re-timed every 15 seconds, so auctions that start or end are reflected.
+  useEffect(() => {
+    if (role !== "admin") return;
+    let active = true;
+    const countLive = async () => {
+      const { data, error } = await supabase
+        .from("auctions")
+        .select("status, start_time, end_time")
+        .not("status", "in", "(ended,cancelled,canceled)")
+        .gt("end_time", new Date().toISOString());
+      if (!active || error) return;
+      const now = Date.now();
+      setLiveAuctions(data.filter((a) => auctionStatusAt({ status: a.status, startTime: a.start_time, endTime: a.end_time }, now) === "live").length);
+    };
+    void countLive();
+    const timer = window.setInterval(countLive, 15_000);
+    return () => { active = false; window.clearInterval(timer); };
   }, [role]);
 
   if (authLoading) {
@@ -66,7 +84,6 @@ const AdminPage = () => {
     return <Navigate to="/" replace />;
   }
 
-  const activeAuctions = auctions.filter((a) => a.status === "live" || a.status === "upcoming").length;
   const premiumBiz = businesses.filter((b) => b.subscription_active).length;
 
   const shownBusinesses = filterBusinesses(businesses, bizQuery);
@@ -122,28 +139,9 @@ const AdminPage = () => {
               <div className="space-y-6">
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                   <StatCard icon={Users} label="Total Users" value={String(users.length)} />
-                  <StatCard icon={Gavel} label="Active Auctions" value={String(activeAuctions)} />
+                  <StatCard icon={Gavel} label="Active Auctions" value={liveAuctions === null ? "…" : String(liveAuctions)} />
                   <StatCard icon={CreditCard} label="Premium Biz" value={String(premiumBiz)} />
                   <StatCard icon={Shield} label="Businesses" value={String(businesses.length)} />
-                </div>
-                <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-                  <h3 className="font-heading text-lg font-bold text-foreground mb-4">System Status</h3>
-                  <div className="space-y-3">
-                    {[
-                      { label: "API Server", status: "operational" },
-                      { label: "Database", status: "operational" },
-                      { label: "WebSocket", status: "operational" },
-                      { label: "CDN", status: "operational" },
-                    ].map((item, i) => (
-                      <div key={i} className="flex items-center justify-between">
-                        <span className="text-sm text-foreground">{item.label}</span>
-                        <span className="flex items-center gap-1 text-xs font-medium text-badge-customer">
-                          <CheckCircle className="h-3.5 w-3.5" />
-                          {item.status}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               </div>
             )}

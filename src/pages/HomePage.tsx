@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Car, Gavel, Map, MessageSquare, ArrowRight, TrendingUp, Users, Zap, FileText, Radio } from "lucide-react";
+import { Car, Gavel, Map, MessageSquare, ArrowRight, Users, Zap, FileText, Radio } from "lucide-react";
 import { Link } from "@/lib/router-compat";
 import { StatCard } from "@/components/shared/StatCard";
 import Footer from "@/components/layout/Footer";
@@ -15,6 +15,18 @@ const HomePage = () => {
   const liveAuctions = useQuery({queryKey: ['home-live-auctions'], refetchInterval: 60000, queryFn: async () => {
     const {data,error} = await supabase.from('auctions').select('id,title,end_time').lte('start_time',new Date().toISOString()).gt('end_time',new Date().toISOString()).not('status','in','(ended,cancelled,canceled)').order('start_time').limit(3);
     if(error) throw error; return data;
+  }});
+
+  // Counted from real records; nothing on this page is a made-up figure.
+  const totals = useQuery({queryKey: ['home-totals', user?.id ?? null], refetchInterval: 60000, queryFn: async () => {
+    const now = new Date().toISOString();
+    const results = await Promise.all([
+      supabase.from('auctions').select('id',{count:'exact',head:true}).lte('start_time',now).gt('end_time',now).not('status','in','(ended,cancelled,canceled)'),
+      supabase.from('vehicles').select('id',{count:'exact',head:true}),
+      supabase.from('businesses').select('id',{count:'exact',head:true}),
+    ]);
+    const [live, vehicles, businesses] = results.map(r => r.error || r.count === null ? "—" : r.count.toLocaleString());
+    return { live, vehicles, businesses };
   }});
 
   const quickActions = [
@@ -63,10 +75,10 @@ const HomePage = () => {
 
         {/* Stats */}
         <section className="grid grid-cols-2 gap-3 px-4 md:grid-cols-4 md:px-8">
-          <StatCard icon={Users} label="Active Users" value="12.4K" trend="+18%" trendUp />
-          <StatCard icon={Gavel} label="Live Broadcasts" value={broadcasts.isError ? "—" : String((broadcasts.data ?? []).filter(b => b.active && Date.now() - Date.parse(b.updated_at) < 120000).length)} />
-          <StatCard icon={Car} label="Vehicles Listed" value="1,847" />
-          <StatCard icon={TrendingUp} label="Trades Today" value="312" trend="+12%" trendUp />
+          <StatCard icon={Gavel} label="Live Auctions" value={totals.data?.live ?? "…"} />
+          <StatCard icon={Radio} label="Live Broadcasts" value={broadcasts.isError ? "—" : String((broadcasts.data ?? []).filter(b => b.active && Date.now() - Date.parse(b.updated_at) < 120000).length)} />
+          <StatCard icon={Car} label="Vehicles Listed" value={totals.data?.vehicles ?? "…"} />
+          <StatCard icon={Users} label="Businesses Listed" value={totals.data?.businesses ?? "…"} />
         </section>
 
         {/* Quick Actions */}

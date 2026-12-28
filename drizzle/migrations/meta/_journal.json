@@ -148,6 +148,13 @@
       "when": 1798422678759,
       "tag": "0020_security_scan_policy_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798425635568,
+      "tag": "0021_remove_personal_phone_numbers",
+      "breakpoints": true
     }
   ]
 }

@@ -11,7 +11,7 @@ type AppRole = Enums<"app_role">;
 interface AuthContextType {
   session: Session | null;
   user: User | null;
-  profile: { name: string | null; business_name: string | null; avatar_url: string | null; phone: string | null } | null;
+  profile: { name: string | null; business_name: string | null; avatar_url: string | null } | null;
   role: AppRole | null;
   loading: boolean;
   /** True until the signed-in account's role has been read. */

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { ShieldCheck, Copy } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 
-/** Authenticator-app setup for administrators, plus the account id used to name the founder. */
+/** Turns authenticator-app verification on or off for the signed-in member. */
 export function TwoStepVerificationCard({ userId }: { userId: string }) {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [setup, setSetup] = useState<{ factorId: string; qr: string; secret: string } | null>(null);
@@ -49,13 +49,19 @@ export function TwoStepVerificationCard({ userId }: { userId: string }) {
     toast.success("Two-step verification is on");
   };
 
-  const copyId = async () => {
-    try {
-      await navigator.clipboard.writeText(userId);
-      toast.success("Account ID copied");
-    } catch {
-      toast.error("Copy failed. Select the ID and copy it.");
+  const turnOff = async () => {
+    if (!window.confirm("Turn off two-step verification?")) return;
+    setBusy(true);
+    setError(null);
+    const { data } = await supabase.auth.mfa.listFactors();
+    for (const factor of data?.totp ?? []) {
+      const { error } = await supabase.auth.mfa.unenroll({ factorId: factor.id });
+      if (error) { setBusy(false); setError(error.message); return; }
     }
+    await supabase.auth.refreshSession();
+    setBusy(false);
+    setEnabled(false);
+    toast.success("Two-step verification is off");
   };
 
   return (
@@ -65,12 +71,18 @@ export function TwoStepVerificationCard({ userId }: { userId: string }) {
         <h3 className="font-heading text-lg font-bold text-foreground">Two-step verification</h3>
       </div>
       <p className="text-xs text-muted-foreground">
-        {enabled ? "On. Codes come from your authenticator app." : "Required for the founder before viewing a member's full phone number."}
+        {enabled ? "On. You enter a code from your authenticator app when you sign in." : "Add a code from an authenticator app each time you sign in."}
       </p>
 
       {enabled === false && !setup && (
         <button onClick={start} disabled={busy} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">
           Set up authenticator app
+        </button>
+      )}
+
+      {enabled && (
+        <button onClick={turnOff} disabled={busy} className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 disabled:opacity-50">
+          Turn off
         </button>
       )}
 
@@ -90,13 +102,6 @@ export function TwoStepVerificationCard({ userId }: { userId: string }) {
 
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-      <div className="border-t border-border pt-3">
-        <p className="text-xs text-muted-foreground">Your account ID</p>
-        <p className="select-all break-all font-mono text-xs text-foreground">{userId}</p>
-        <button onClick={copyId} className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-          <Copy className="h-3 w-3" /> Copy account ID
-        </button>
-      </div>
     </div>
   );
 }

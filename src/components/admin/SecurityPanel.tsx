@@ -28,16 +28,10 @@ const CHECKS: Record<string, { title: string; problem: (count: number) => string
     fix: "Ask Lovable to close the listed actions to visitors.",
     listItems: true,
   },
-  phone_privacy: {
-    title: "Personal phone numbers locked",
-    problem: () => "Administrators can still read personal numbers directly, skipping the logged view.",
-    fix: "After you publish, ask Lovable to apply the phone privacy lock.",
-    listItems: false,
-  },
   admin_two_step: {
     title: "Two-step verification for administrators",
     problem: (count) => `${count} administrator account(s) sign in without it.`,
-    fix: "Each administrator turns it on from their Profile page.",
+    fix: "Each administrator turns it on with Security Settings on their Profile page.",
     listItems: false,
   },
 };
@@ -67,7 +61,8 @@ export function SecurityPanel() {
   });
 
   const last = latest.data;
-  const rows = (last?.results ?? []) as unknown as ScanRow[];
+  // Older saved scans can hold checks that no longer exist.
+  const rows = ((last?.results ?? []) as unknown as ScanRow[]).filter((row) => CHECKS[row.check_key]);
   const passed = rows.filter((row) => row.passed).length;
   const lastLabel = latest.isPending
     ? "Loading…"

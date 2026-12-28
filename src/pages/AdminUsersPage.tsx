@@ -10,7 +10,7 @@ import type { Enums, Tables } from "@/integrations/supabase/types";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { StarRating } from "@/components/reviews/BusinessReviews";
-import { MemberPhoneDialog } from "@/components/admin/MemberPhoneDialog";
+import { MemberDetailsDialog } from "@/components/admin/MemberDetailsDialog";
 import { BusinessListFrame } from "@/components/admin/BusinessListFrame";
 import { filterBusinesses } from "@/lib/businessSearch";
 import { memberBusinessPhones } from "@/lib/memberBusinesses";
@@ -35,7 +35,7 @@ interface BlacklistedBidder {
 const roles: Enums<"app_role">[] = ["customer", "broker", "dealer", "title_company", "admin"];
 
 const AdminUsersPage = () => {
-  const { role, user: authUser, loading: authLoading } = useAuth();
+  const { role, user: authUser, roleLoading: authLoading } = useAuth();
   const [users, setUsers] = useState<ManagedUser[]>([]);
   const [businesses, setBusinesses] = useState<Tables<"businesses">[]>([]);
   const [loading, setLoading] = useState(true);
@@ -452,8 +452,8 @@ const AdminUsersPage = () => {
           </BusinessListFrame>
         )}
       </div>
-      {detailUser && authUser && (
-        <MemberPhoneDialog key={`${authUser.id}:${detailUser.user_id}`} businesses={memberBusinessPhones(businesses, detailUser.user_id)} member={detailUser} viewerId={authUser.id} onClose={() => setDetailUser(null)} />
+      {detailUser && (
+        <MemberDetailsDialog businesses={memberBusinessPhones(businesses, detailUser.user_id)} member={detailUser} onClose={() => setDetailUser(null)} />
       )}
       <Footer />
     </div>

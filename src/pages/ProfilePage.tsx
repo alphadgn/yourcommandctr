@@ -1,6 +1,6 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
-import { User, Mail, Phone, MapPin, CreditCard, Shield, LogOut, CheckCircle, RefreshCw, ExternalLink, Building2, Trash2, Camera, Pencil, Search, X } from "lucide-react";
+import { User, Mail, MapPin, CreditCard, Shield, LogOut, CheckCircle, RefreshCw, ExternalLink, Building2, Trash2, Camera, Pencil, Search, X } from "lucide-react";
 import { RoleBadge } from "@/components/shared/RoleBadge";
 import { useNavigate, Link, useSearchParams } from "@/lib/router-compat";
 import { toast } from "sonner";
@@ -8,7 +8,8 @@ import { useState, useEffect, useRef } from "react";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { TwoStepVerificationCard } from "@/components/auth/TwoStepVerificationCard";
-import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick } from "@/lib/contactLinks";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { formatDirectionsHref } from "@/lib/contactLinks";
 import { supabase } from "@/integrations/supabase/client";
 import { isShownToCustomers } from "@/lib/mapPins";
 import { filterBusinesses } from "@/lib/businessSearch";
@@ -48,10 +49,7 @@ const ProfilePage = () => {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
-  // Account details editing
-  const [editingDetails, setEditingDetails] = useState(false);
-  const [editPhone, setEditPhone] = useState("");
-  const [savingDetails, setSavingDetails] = useState(false);
+  const [showSecurity, setShowSecurity] = useState(false);
   const [searchRadius, setSearchRadius] = useState(100);
   const [savingRadius, setSavingRadius] = useState(false);
 
@@ -99,7 +97,6 @@ const ProfilePage = () => {
 
   useEffect(() => {
     if (profile?.name) setEditName(profile.name);
-    if (profile?.phone) setEditPhone(profile.phone);
   }, [profile]);
 
   // Load search radius
@@ -147,14 +144,6 @@ const ProfilePage = () => {
     if (error) { toast.error(error.message); } else { toast.success("Profile updated"); setEditingProfile(false); window.location.reload(); }
   };
 
-  const handleSaveDetails = async () => {
-    if (!user) return;
-    setSavingDetails(true);
-    const { error } = await supabase.from("profiles").update({ phone: editPhone.trim() || null }).eq("user_id", user.id);
-    setSavingDetails(false);
-    if (error) { toast.error(error.message); } else { toast.success("Account details updated"); setEditingDetails(false); window.location.reload(); }
-  };
-
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !user) return;
@@ -175,7 +164,6 @@ const ProfilePage = () => {
     return parts.length > 0 ? parts.join(", ") : null;
   };
 
-  const displayPhone = profile?.phone || null;
   const displayAddress = (() => {
     const ownBiz = [...businesses]
       .filter((b) => b.owner_id === user?.id)
@@ -231,64 +219,18 @@ const ProfilePage = () => {
 
           {/* Account Details */}
           <div className="rounded-xl border border-border bg-card p-6 shadow-card space-y-4">
-            <div className="flex items-center justify-center gap-2">
-              <h3 className="font-heading text-lg font-bold text-foreground text-center">Account Details</h3>
-              <button onClick={() => setEditingDetails(!editingDetails)} className="text-muted-foreground hover:text-foreground">
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-            </div>
-            {editingDetails ? (
-              <div className="space-y-3">
-                <div className="flex items-center gap-3">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground w-20 shrink-0">Email</span>
-                  <span className="text-sm text-foreground break-all">{user.email}</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground w-20 shrink-0">Phone</span>
-                  <input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="Enter phone" className="flex-1 rounded-lg border border-border bg-secondary px-3 py-1 text-sm text-foreground focus:border-primary focus:outline-hidden" />
-                </div>
-                <div className="flex items-center gap-3">
-                  <MapPin className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-sm text-muted-foreground w-20 shrink-0">Location</span>
-                  <span className="text-sm text-foreground break-all">{displayAddress || "Not set"}</span>
-                </div>
-                <div className="flex justify-center gap-2 mt-2">
-                  <button onClick={handleSaveDetails} disabled={savingDetails} className="rounded-lg bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50">{savingDetails ? "Saving..." : "Save"}</button>
-                  <button onClick={() => setEditingDetails(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
-                </div>
+            <h3 className="font-heading text-lg font-bold text-foreground text-center">Account Details</h3>
+            {[
+              { icon: Mail, label: "Email", value: user.email },
+              { icon: MapPin, label: "Location", value: displayAddress || "Not set" },
+            ].map((item) => (
+              <div key={item.label} className="flex items-center gap-3 justify-center">
+                <item.icon className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground w-20 shrink-0">{item.label}</span>
+                <span className="text-sm text-foreground break-all">{item.value}</span>
               </div>
-            ) : (
-              <>
-                {[
-                  { icon: Mail, label: "Email", value: user.email },
-                  { icon: Phone, label: "Phone", value: (() => {
-                    return displayPhone ? (
-                      <a
-                        href={formatPhoneHref(displayPhone)}
-                        onClick={(event) => handleExternalProtocolClick(event, formatPhoneHref(displayPhone))}
-                        target="_top"
-                        rel="noopener noreferrer"
-                        className="text-primary hover:underline"
-                      >
-                        {displayPhone}
-                      </a>
-                    ) : "Not set";
-                  })() },
-                  { icon: MapPin, label: "Location", value: displayAddress || "Not set" },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-center gap-3 justify-center">
-                    <item.icon className="h-4 w-4 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground w-20 shrink-0">{item.label}</span>
-                    <span className="text-sm text-foreground break-all">{item.value}</span>
-                  </div>
-                ))}
-              </>
-            )}
+            ))}
           </div>
-
-          {isAdmin && <TwoStepVerificationCard userId={user.id} />}
 
           {/* My Businesses */}
           <div className="rounded-xl border border-border bg-card p-6 shadow-card">
@@ -440,13 +382,22 @@ const ProfilePage = () => {
           <BlockedMembersCard />
 
           <div className="flex justify-center gap-3">
-            <button className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={() => setShowSecurity(true)} className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground">
               <Shield className="h-4 w-4" /> Security Settings
             </button>
             <button onClick={handleSignOut} className="flex items-center gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/10">
               <LogOut className="h-4 w-4" /> Sign Out
             </button>
           </div>
+
+          <Dialog open={showSecurity} onOpenChange={setShowSecurity}>
+            <DialogContent aria-describedby={undefined} className="max-h-[90vh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl bg-card">
+              <DialogHeader>
+                <DialogTitle>Security Settings</DialogTitle>
+              </DialogHeader>
+              <TwoStepVerificationCard userId={user.id} />
+            </DialogContent>
+          </Dialog>
 
           <DeleteAccountCard />
         </div>

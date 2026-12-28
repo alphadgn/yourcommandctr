@@ -10,7 +10,7 @@ const PrivacyPage = () => (
 
     <LegalSection title="Information you give us">
       <ul>
-        <li>Account details: email, password, name, account type, and any phone number or photo you add.</li>
+        <li>Account details: email, password, name, account type, and any photo you add.</li>
         <li>Business listings: name, type, address, phone, opening hours and map location.</li>
         <li>What you post: messages, reviews, replies and reports, and who you have blocked.</li>
         <li>Auctions: listings, vehicle details including VIN, and bids.</li>
@@ -36,7 +36,6 @@ const PrivacyPage = () => (
       <ul>
         <li>Business listings, including their address and phone, reviews and auctions are public.</li>
         <li>Channel messages are visible to signed-in members.</li>
-        <li>Your personal phone number is not shown to other members.</li>
         <li>A bid can be linked to you by you and administrators. A dealer hosting the auction can see who placed the winning bid after it ends.</li>
         <li>Administrators can access account information and reported posts to run and moderate the service.</li>
       </ul>

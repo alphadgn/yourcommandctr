@@ -15,6 +15,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { AuthProvider } from "@/hooks/useAuth";
+import { TwoStepGate } from "@/components/auth/TwoStepGate";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 import NotFound from "@/pages/NotFound";
 import appCss from "../styles.css?url";
@@ -88,7 +89,9 @@ function RootComponent() {
           <Sonner />
           <AuthProvider>
             <ScrollToTop />
-            <Outlet />
+            <TwoStepGate>
+              <Outlet />
+            </TwoStepGate>
           </AuthProvider>
         </TooltipProvider>
       </QueryClientProvider>

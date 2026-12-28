@@ -8,7 +8,7 @@ SET ROLE authenticated;
 SELECT t.act('dealer');
 SELECT t.denied('members cannot run the security scan', 'SELECT * FROM public.admin_security_scan()', 'Only administrators');
 SELECT t.act('admin');
-SELECT t.ok('the scan reports all five checks', (SELECT count(*) FROM public.admin_security_scan()) = 5);
+SELECT t.ok('the scan reports all four checks', (SELECT count(*) FROM public.admin_security_scan()) = 4);
 SELECT t.ok('a table without access rules is flagged',
   (SELECT NOT passed AND items LIKE '%scan_probe%' FROM public.admin_security_scan() WHERE check_key = 'table_access_rules'));
 SELECT t.ok('an administrator without two-step verification is flagged',

@@ -18,10 +18,11 @@ import { plaidExchangeToken } from "@/lib/plaidExchangeToken.functions";
 import { verifyBid } from "@/lib/verifyBid.functions";
 import { validateMediaUrl } from "@/lib/mediaUrls";
 
+import { auctionStatusAt, type AuctionStatus } from "@/lib/auctionStatus";
+
 type AuctionRow = Tables<"auctions">;
 type VehicleRow = Tables<"vehicles">;
 type BidTotalsRow = Tables<"auction_bid_totals">;
-type AuctionStatus = "live" | "upcoming" | "ended";
 type StreamMode = "none" | "webrtc" | "external";
 
 type AuctionView = {
@@ -58,20 +59,8 @@ const normalizeStreamMode = (
   return streamUrl ? "external" : "webrtc";
 };
 
-const effectiveAuctionStatus = (auction: AuctionView, now: number) => {
-  if (auction.status === "ended") return "ended";
-
-  const start = new Date(auction.startTime).getTime();
-  const end = new Date(auction.endTime).getTime();
-  if (Number.isFinite(end) && now >= end) return "ended";
-  if (auction.status === "live" || (Number.isFinite(start) && now >= start)) {
-    return "live";
-  }
-  return "upcoming";
-};
-
 const formatAuctionTime = (auction: AuctionView, now: number) => {
-  const status = effectiveAuctionStatus(auction, now);
+  const status = auctionStatusAt(auction, now);
   if (status === "ended") return "Ended";
 
   const target =
@@ -153,7 +142,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
     pageAuctions[0] ??
     null;
   const selectedAuctionStatus = selectedAuction
-    ? effectiveAuctionStatus(selectedAuction, clock)
+    ? auctionStatusAt(selectedAuction, clock)
     : null;
 
   useEffect(() => {
@@ -441,7 +430,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
     filter === "all"
       ? pageAuctions
       : pageAuctions.filter(
-          (auction) => effectiveAuctionStatus(auction, clock) === filter,
+          (auction) => auctionStatusAt(auction, clock) === filter,
         );
 
   const handleHostAuction = async (e: React.FormEvent) => {
@@ -795,7 +784,7 @@ const AuctionsPage = ({ manage = false }: { manage?: boolean }) => {
                       </span>
                     </div>
                   </div>
-                  {effectiveAuctionStatus(auction, clock) === "live" && (
+                  {auctionStatusAt(auction, clock) === "live" && (
                     <span className="shrink-0 h-2 w-2 rounded-full bg-destructive animate-pulse" />
                   )}
                 </div>

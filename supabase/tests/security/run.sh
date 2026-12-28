@@ -30,12 +30,9 @@ suite() { # sql file
   [ $status = 0 ] || exit $status
 }
 suite "$root/supabase/tests/security/authorization.sql"
-suite "$root/supabase/tests/security/phone_privacy.sql"
+suite "$root/supabase/tests/security/no_personal_phone.sql"
 suite "$root/supabase/tests/security/location.sql"
 suite "$root/supabase/tests/security/account_safety.sql"
 suite "$root/supabase/tests/security/security_scan.sql"
 . "$root/supabase/tests/security/concurrency.sh"
 echo ALL CONCURRENCY TESTS PASSED
-# Rehearse the release step that is not applied to the hosted database yet.
-run -1 -f "$root/supabase/release/phone_read_lock.sql" >/dev/null
-suite "$root/supabase/tests/security/after_phone_lock.sql"
