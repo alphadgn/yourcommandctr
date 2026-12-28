@@ -1,3 +1,12 @@
+# Cleanup and phone app (2026-12-28, preview only)
+- [x] Delete the Ethio Tow listing; remove personal phone numbers and their screens.
+- [x] Active Auctions counts only live auctions; close the finished Camry auction.
+- [x] Profile Security Settings opens two-step verification; sign-in asks for the code.
+- [x] Replace made-up home page figures with real counts; remove the always-"operational" status panel.
+- [x] Phone app (Expo): created with AutoHub colors, fonts, icon and a first screen; sign-in packages added.
+- [ ] Phone app, next message (waits for the app's backend connection file, created at the start of the next run): sign-in with two-step code, nearby businesses, auctions, messages with report/block, account deletion and legal links.
+- [ ] After publishing: remove the old member phone service (member-phone) with the other old services.
+
 # Admin and Upgrade fixes (2026-12-28, preview only)
 - [x] Side-menu Upgrade: hide for current subscribers, open checkout otherwise.
 - [x] Member details show the member's public business numbers.
@@ -7,8 +16,8 @@
 - [x] Re-check the Discover list scrolling from the recording.
 - [x] 149 app tests, database rule tests, build and phone/desktop preview checks. Checkout page opens (no payment made).
 - [ ] 6-hour scan starts only after the owner publishes.
-- [ ] After publishing: apply the phone privacy lock (the scan reports it as needing attention).
-- [ ] Profile's Security Settings button still does nothing.
+- [x] Phone privacy lock no longer needed: personal numbers are not kept.
+- [x] Profile's Security Settings button opens two-step verification.
 
 # App store readiness (2026-12-28)
 Confirmed: public contact support@yourautocc.pro; operator name "Your Automotive Command Center".
@@ -17,10 +26,10 @@ Confirmed: public contact support@yourautocc.pro; operator name "Your Automotive
 - [x] Report and block for messages and reviews, admin report queue, word filter.
 - [x] 142 app tests, local database rule tests, build and desktop/phone preview checks.
 - [x] TanStack Start upgrade (preview only, not published): 17 page addresses, 6 sign-in guards, theme and 142 tests carried over; six app-only services moved to server functions, seven kept as Edge Functions. Signed-in subscription check verified; checkout, billing portal, bank link and bidding were not exercised live.
-- [ ] Mobile app: add it on the owner's next message, now that the upgrade is in place.
+- [x] Mobile app added (screens continue above).
 - [ ] After the owner publishes and is confident: remove the six old deployed services (only on request).
 - [ ] Before submission: set up the support@yourautocc.pro mailbox (owner); publish the preview (owner).
-- [ ] Before submission: bank verification still uses Plaid's test mode; Profile Security Settings button does nothing; signup without a name shows the email on posts.
+- [ ] Before submission: bank verification still uses Plaid's test mode; signup without a name shows the email on posts.
 - [ ] Found: bids on an approved broker's auction are refused (place_bid_atomic still allows only dealer/admin hosts). Offer to fix.
 
 # Compact Discover listings (2026-12-28, preview only)
@@ -92,8 +101,7 @@ Confirmed: public contact support@yourautocc.pro; operator name "Your Automotive
 - [x] Add audited server access (masked / founder reveal with MFA) as forward migration and function.
 - [x] Preview UI: user detail, founder reveal, two-step verification, password reset with a second step.
 - [x] Synthetic database, function, app and browser checks; report live vs staged.
-- [ ] Founder: set up two-step verification, then add the FOUNDER_USER_ID secret (user).
-- [ ] After user publishes and approves: apply supabase/release/phone_read_lock.sql.
+- [x] Superseded: personal numbers removed, no founder reveal needed.
 
 
 # Map, Join Auction and business search (2026-12-26, preview only)

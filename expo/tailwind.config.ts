@@ -25,6 +25,7 @@ export default {
         border: semantic("border"),
         input: semantic("input"),
       },
+      fontFamily: { heading: ["Rajdhani_700Bold"], body: ["Inter_400Regular"], strong: ["Inter_600SemiBold"] },
       // Spacing steps (Space and rhythm): gap-item, px-margin, mt-group, pt-pause, …; mirrored as `space` in lib/theme.ts.
       spacing: { inline: "4px", stack: "8px", item: "12px", inset: "16px", margin: "20px", group: "32px", pause: "48px", hero: "96px" },
       borderWidth: { hairline: hairlineWidth() },
