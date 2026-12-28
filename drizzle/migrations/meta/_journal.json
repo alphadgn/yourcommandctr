@@ -120,6 +120,13 @@
       "when": 1798337519077,
       "tag": "0016_add_auto_transport_service",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798418990014,
+      "tag": "0017_app_store_safety_and_account_deletion",
+      "breakpoints": true
     }
   ]
 }

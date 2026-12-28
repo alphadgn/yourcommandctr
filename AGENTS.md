@@ -13,3 +13,4 @@
 - Another member's phone is served only by the `member-phone` function over a backend-only database function that decides and logs in one transaction; the founder comes only from the `FOUNDER_USER_ID` secret. This keeps roles from granting it and makes log failure reveal nothing.
 - Breaking privilege changes that the published app still depends on live in `supabase/release/` until after publication. The migration folders apply immediately to the live site.
 - Auction pages are watch-only; only `/manage-auctions` asks `media-token` for `mode: 'host'`. A request without a mode still hosts for the owner so the published app keeps working; require the mode after publication.
+- Account deletion goes through `delete-account`: cancel billing first, erase data with the backend-only `erase_account`, then soft-delete the sign-in. This never leaves a deleted member paying and keeps bid history intact; new tables holding member data must be added to `erase_account`.

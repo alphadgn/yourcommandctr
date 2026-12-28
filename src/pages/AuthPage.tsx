@@ -198,9 +198,23 @@ const AuthPage = () => {
           <span className={!isLogin ? "text-primary" : "text-muted-foreground"}>Sign Up</span>
         </div>
 
+        {!isLogin && (
+          <p className="mt-2 text-center text-xs text-muted-foreground">
+            By creating an account you confirm you are 18 or older and agree to the{" "}
+            <Link to="/terms" className="text-primary underline">Terms of Service</Link> and{" "}
+            <Link to="/privacy" className="text-primary underline">Privacy Policy</Link>.
+          </p>
+        )}
+
         <p className="mt-4 text-center text-xs text-muted-foreground">
           <Link to="/" className="text-primary hover:underline">← Back to home</Link>
         </p>
+        {isLogin && (
+          <p className="mt-3 flex justify-center gap-4 text-xs text-muted-foreground">
+            <Link to="/terms" className="hover:underline">Terms of Service</Link>
+            <Link to="/privacy" className="hover:underline">Privacy Policy</Link>
+          </p>
+        )}
       </div>
     </div>
   );

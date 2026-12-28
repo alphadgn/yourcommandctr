@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Room, RoomEvent, ConnectionState, Track, VideoPresets } from 'livekit-client';
 import { supabase } from '@/integrations/supabase/client';
+import { participantUserId } from '@/lib/blocks';
 type MediaRequest = {kind:'auction';auctionId:string} | {kind:'voice';channel:string};
 let microphoneOwner: symbol | null = null;
-export function useLiveMedia(request: MediaRequest, userId: string | null, isHost = false) {
+export function useLiveMedia(request: MediaRequest, userId: string | null, isHost = false, blocked?: ReadonlySet<string>) {
+ const blockedRef=useRef(blocked); blockedRef.current=blocked;
  const key=request.kind==='auction'?`auction:${request.auctionId}`:`voice:${request.channel}`;
  const requestRef=useRef(request); requestRef.current=request;
  const roomRef=useRef<Room|null>(null); const epoch=useRef(0); const busy=useRef(false);
@@ -59,7 +61,9 @@ export function useLiveMedia(request: MediaRequest, userId: string | null, isHos
     const viewerVideo=!isHost && remote.some(t=>t.kind==='video');
     if(room.state===ConnectionState.Connected) setStatus(requestRef.current.kind==='voice'?'connected':hostVideo||viewerVideo?'live':'waiting-for-host');
    };
-   room.on(RoomEvent.TrackSubscribed,(track,publication)=>{
+   room.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>{
+    // Blocked members are never played to the person who blocked them.
+    if(requestRef.current.kind==='voice' && participant && blockedRef.current?.has(participantUserId(participant.identity))) {publication.setSubscribed(false);return;}
     if(requestRef.current.kind==='voice' && track.kind===Track.Kind.Audio) {const el=track.attach();el.muted=!audioReady.current;el.style.display='none';document.body.append(el);audioElements.current.set(publication.trackSid,el);}
     update();
    });
@@ -86,6 +90,8 @@ export function useLiveMedia(request: MediaRequest, userId: string | null, isHos
  const facing=useRef<'environment'|'user'>('environment');
  const switchCamera=useCallback(async()=>{const room=roomRef.current;if(!room)return;facing.current=facing.current==='environment'?'user':'environment';try{await room.localParticipant.setCameraEnabled(false);await room.localParticipant.setCameraEnabled(true,{facingMode:facing.current,resolution:VideoPresets.h720.resolution});}catch{setError('Unable to switch camera on this device.');}},[]);
  const enableAudio=useCallback(async()=>{const room=roomRef.current;if(!room)return;try{await room.startAudio();await Promise.all(Array.from(audioElements.current.values()).map(el=>{el.muted=false;return el.play();}));audioReady.current=true;setAudioEnabled(true);}catch{setError('Tap Enable Sound again to allow audio playback.');}},[]);
+ // Apply a block or unblock to a voice room that is already connected.
+ useEffect(()=>{if(requestRef.current.kind!=='voice')return;roomRef.current?.remoteParticipants.forEach(p=>{const off=Boolean(blocked?.has(participantUserId(p.identity)));p.trackPublications.forEach(pub=>pub.setSubscribed(!off));});},[blocked]);
  // Reconcile actual room publication independently of webhook delivery; never infer live from local preview.
  useEffect(()=>{if(!isHost||status!=='live')return;void invoke('status').catch(()=>undefined);const t=setInterval(()=>void invoke('status').catch(()=>undefined),30000);return()=>clearInterval(t);},[isHost,status,invoke]);
  useEffect(()=>{const unload=()=>{roomRef.current?.localParticipant.trackPublications.forEach(p=>p.track?.stop());void roomRef.current?.disconnect(true);};window.addEventListener('pagehide',unload);return()=>window.removeEventListener('pagehide',unload);},[]);

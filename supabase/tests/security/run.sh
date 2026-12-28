@@ -32,6 +32,7 @@ suite() { # sql file
 suite "$root/supabase/tests/security/authorization.sql"
 suite "$root/supabase/tests/security/phone_privacy.sql"
 suite "$root/supabase/tests/security/location.sql"
+suite "$root/supabase/tests/security/account_safety.sql"
 . "$root/supabase/tests/security/concurrency.sh"
 echo ALL CONCURRENCY TESTS PASSED
 # Rehearse the release step that is not applied to the hosted database yet.

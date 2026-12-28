@@ -12,6 +12,8 @@ import { formatDirectionsHref, formatPhoneHref, handleExternalProtocolClick } fr
 import { supabase } from "@/integrations/supabase/client";
 import { isShownToCustomers } from "@/lib/mapPins";
 import { filterBusinesses } from "@/lib/businessSearch";
+import { BlockedMembersCard } from "@/components/safety/BlockedMembersCard";
+import { DeleteAccountCard } from "@/components/account/DeleteAccountCard";
 
 interface BusinessRow {
   id: string;
@@ -435,6 +437,8 @@ const ProfilePage = () => {
             </div>
           </div>
 
+          <BlockedMembersCard />
+
           <div className="flex justify-center gap-3">
             <button className="flex items-center gap-2 rounded-lg border border-border bg-secondary px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground">
               <Shield className="h-4 w-4" /> Security Settings
@@ -443,6 +447,8 @@ const ProfilePage = () => {
               <LogOut className="h-4 w-4" /> Sign Out
             </button>
           </div>
+
+          <DeleteAccountCard />
         </div>
       </div>
       <Footer />

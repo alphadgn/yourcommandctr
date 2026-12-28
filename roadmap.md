@@ -1,3 +1,14 @@
+# App store readiness (2026-12-28)
+Confirmed: public contact support@yourautocc.pro; operator name "Your Automotive Command Center".
+- [x] Privacy Policy, Terms, public account-deletion page and links (drafts; owner should have them reviewed).
+- [x] In-app account deletion (backend function and screens). A real deletion has not been run on the live backend.
+- [x] Report and block for messages and reviews, admin report queue, word filter.
+- [x] 142 app tests, local database rule tests, build and desktop/phone preview checks.
+- [ ] Mobile app: needs the TanStack Start upgrade (waiting on the owner's answer).
+- [ ] Before submission: set up the support@yourautocc.pro mailbox (owner); publish the preview (owner).
+- [ ] Before submission: bank verification still uses Plaid's test mode; side-menu Upgrade and Profile Security Settings buttons do nothing; signup without a name shows the email on posts.
+- [ ] Found: bids on an approved broker's auction are refused (place_bid_atomic still allows only dealer/admin hosts). Offer to fix.
+
 # Compact Discover listings (2026-12-28, preview only)
 - [x] Limit the listings window to at most three cards, capped for small screens, and allow page scrolling at its boundaries.
 - [x] Verified desktop and 440px/320px phones: all 13 real nearby listings retained, three-card/screen cap, last listing reachable, page top/bottom, phone boundary wheel scrolling, search reset and empty state. All 134 tests and build checks passed; no listing edits or publication. Physical iPhone Safari remains untested.

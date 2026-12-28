@@ -3,6 +3,9 @@ import { Star, Send, MessageSquare, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
+import { ReportBlockMenu } from "@/components/safety/ReportBlockMenu";
+import { useBlockedUsers } from "@/hooks/useBlockedUsers";
+import { withoutBlocked } from "@/lib/blocks";
 
 interface Review {
   id: string;
@@ -71,6 +74,7 @@ const BusinessReviews = ({ businessId, businessName, isAdmin = false }: Business
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const [isOwner, setIsOwner] = useState(false);
+  const { blocked } = useBlockedUsers();
 
   const fetchReviews = async () => {
     const { data } = await supabase
@@ -110,6 +114,8 @@ const BusinessReviews = ({ businessId, businessName, isAdmin = false }: Business
     : 0;
 
   const existingReview = reviews.find((r) => r.user_id === user?.id);
+  // The rating stays the same for everyone; only the blocked member's posts are hidden.
+  const shownReviews = withoutBlocked(reviews, (r) => r.user_id, blocked);
 
   const handleSubmit = async () => {
     if (!user || rating === 0) { toast.error("Please select a rating"); return; }
@@ -191,7 +197,7 @@ const BusinessReviews = ({ businessId, businessName, isAdmin = false }: Business
         <p className="text-sm text-muted-foreground text-center py-4">No reviews yet. Be the first to leave feedback!</p>
       ) : (
         <div className="space-y-3 max-h-80 overflow-y-auto">
-          {reviews.map((review) => (
+          {shownReviews.map((review) => (
             <div key={review.id} className="rounded-lg border border-border bg-secondary p-3 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-foreground">{review.reviewer_name}</span>
@@ -204,13 +210,14 @@ const BusinessReviews = ({ businessId, businessName, isAdmin = false }: Business
                       <Trash2 className="h-3 w-3" />
                     </button>
                   )}
+                  <ReportBlockMenu targetType="review" targetId={review.id} authorId={review.user_id} authorName={review.reviewer_name || "this member"} />
                 </div>
               </div>
               <StarRating rating={review.rating} />
               {review.comment && <p className="text-xs text-muted-foreground">{review.comment}</p>}
 
               {/* Business response */}
-              {review.response && (
+              {review.response && !blocked.has(review.response.responder_id) && (
                 <div className="ml-4 mt-2 rounded-lg border border-primary/20 bg-primary/5 p-2 space-y-1">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-semibold text-primary">Business Response</span>
@@ -219,6 +226,7 @@ const BusinessReviews = ({ businessId, businessName, isAdmin = false }: Business
                         <Trash2 className="h-3 w-3" />
                       </button>
                     )}
+                    <ReportBlockMenu targetType="review_response" targetId={review.response.id} authorId={review.response.responder_id} authorName="this business" />
                   </div>
                   <p className="text-xs text-foreground">{review.response.response}</p>
                   <span className="text-[10px] text-muted-foreground">

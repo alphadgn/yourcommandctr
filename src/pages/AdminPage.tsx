@@ -10,6 +10,7 @@ import type { Tables, Enums } from "@/integrations/supabase/types";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
 import { isShownToCustomers } from "@/lib/mapPins";
+import { ReportsPanel } from "@/components/admin/ReportsPanel";
 
 interface UserWithRole {
   user_id: string;
@@ -19,7 +20,7 @@ interface UserWithRole {
 
 const AdminPage = () => {
   const { role, loading: authLoading } = useAuth();
-  const [tab, setTab] = useState<"overview" | "users" | "businesses" | "security">("overview");
+  const [tab, setTab] = useState<"overview" | "reports" | "users" | "businesses" | "security">("overview");
   const [showFixModal, setShowFixModal] = useState<number | null>(null);
   const [users, setUsers] = useState<UserWithRole[]>([]);
   const [auctions, setAuctions] = useState<Tables<"auctions">[]>([]);
@@ -95,6 +96,7 @@ const AdminPage = () => {
         <div className="flex gap-2 mb-6 overflow-x-auto pb-1">
           {([
             { key: "overview" as const, icon: Activity, label: "Overview" },
+            { key: "reports" as const, icon: AlertTriangle, label: "Reports" },
             { key: "users" as const, icon: Users, label: "Users" },
             { key: "businesses" as const, icon: Building2, label: "Businesses" },
             { key: "security" as const, icon: Shield, label: "Security" },
@@ -146,6 +148,8 @@ const AdminPage = () => {
                 </div>
               </div>
             )}
+
+            {tab === "reports" && <ReportsPanel />}
 
             {tab === "users" && (
               <div className="rounded-xl border border-border bg-card shadow-card overflow-hidden">

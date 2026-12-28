@@ -7,6 +7,9 @@ import { useAuth } from "@/hooks/useAuth";
 import { formatDistanceToNow } from "date-fns";
 import { BackButton } from "@/components/layout/BackButton";
 import Footer from "@/components/layout/Footer";
+import { ReportBlockMenu } from "@/components/safety/ReportBlockMenu";
+import { useBlockedUsers } from "@/hooks/useBlockedUsers";
+import { withoutBlocked } from "@/lib/blocks";
 
 const channels = ["general", "auctions", "deals", "help", "off-topic"];
 
@@ -16,9 +19,13 @@ const MessagesPage = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editContent, setEditContent] = useState("");
   const { user, role } = useAuth();
-  const { messages, loading, error:messageError, sendMessage, updateMessage, deleteMessage } = useMessages(activeChannel);
+  const { messages: allMessages, loading: messagesLoading, error:messageError, sendMessage, updateMessage, deleteMessage } = useMessages(activeChannel);
 
-  const voice = useLiveMedia({kind: 'voice', channel: activeChannel}, user?.id ?? null);
+  const { blocked, loading: blocksLoading } = useBlockedUsers();
+  const messages = withoutBlocked(allMessages, (m) => m.user_id, blocked);
+  const loading = messagesLoading || blocksLoading;
+
+  const voice = useLiveMedia({kind: 'voice', channel: activeChannel}, user?.id ?? null, false, blocked);
   const [sending, setSending] = useState(false);
   const channelRef = useRef(activeChannel); channelRef.current = activeChannel;
   useEffect(() => { setEditingId(null); setEditContent(""); }, [activeChannel]);
@@ -122,6 +129,11 @@ const MessagesPage = () => {
                           <button onClick={() => void deleteMessage(msg.id).catch(e => toast.error(e.message))} className="rounded p-1 text-muted-foreground hover:bg-secondary">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
+                        </div>
+                      )}
+                      {user && user.id !== msg.user_id && (
+                        <div className={role === "admin" ? "" : "ml-auto"}>
+                          <ReportBlockMenu targetType="message" targetId={msg.id} authorId={msg.user_id} authorName={msg.profile_name || "this member"} />
                         </div>
                       )}
                     </div>

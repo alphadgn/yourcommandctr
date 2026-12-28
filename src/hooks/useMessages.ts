@@ -34,7 +34,7 @@ export const useMessages=(channel:string)=>{
   }).subscribe(status=>{if(active&&status==='SUBSCRIBED')void client.invalidateQueries({queryKey:key});});
   return()=>{active=false;void supabase.removeChannel(sub);};
  },[channel,user?.id,client]);
- const write=async(op:PromiseLike<{error:unknown}>)=>{const {error}=await op;if(error)throw new Error('Message could not be saved. Please try again.');};
+ const write=async(op:PromiseLike<{error:unknown}>)=>{const {error}=await op;if(!error)return;const refused=error as {code?:string;message?:string};throw new Error(refused.code==='PT422'&&refused.message?refused.message:'Message could not be saved. Please try again.');};
  const sendMessage=async(content:string)=>{if(!user)throw new Error('Sign in to send messages.');await write(supabase.from('messages').insert({user_id:user.id,channel,content}));};
  const updateMessage=async(id:string,content:string)=>{await write(supabase.from('messages').update({content}).eq('id',id));};
  const deleteMessage=async(id:string)=>{await write(supabase.from('messages').delete().eq('id',id));client.setQueryData<Message[]>(key,prev=>(prev??[]).filter(m=>m.id!==id));};

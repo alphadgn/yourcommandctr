@@ -22,6 +22,9 @@ import TitleServicesPage from "./pages/TitleServicesPage";
 import OtherTitleServicesPage from "./pages/OtherTitleServicesPage";
 import RegisterBusinessPage from "./pages/RegisterBusinessPage";
 import NotFound from "./pages/NotFound";
+import PrivacyPage from "./pages/PrivacyPage";
+import TermsPage from "./pages/TermsPage";
+import DeleteAccountPage from "./pages/DeleteAccountPage";
 
 const queryClient = new QueryClient();
 
@@ -48,6 +51,9 @@ const App = () => (
               <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
               <Route path="/admin" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
               <Route path="/admin/users" element={<ProtectedRoute><AdminUsersPage /></ProtectedRoute>} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/delete-account" element={<DeleteAccountPage />} />
               <Route path="/title-services" element={<TitleServicesPage />} />
               <Route path="/title-services/providers" element={<OtherTitleServicesPage />} />
               <Route path="/register-business" element={<ProtectedRoute><RegisterBusinessPage /></ProtectedRoute>} />
